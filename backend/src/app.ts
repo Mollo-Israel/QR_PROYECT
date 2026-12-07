@@ -8,6 +8,8 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 
 import type { Env } from './config/env.js';
+import { createReverseGeocoder } from './modules/geocoding/geocoding.routes.js';
+import type { ReverseGeocoder } from './modules/geocoding/geocoding.types.js';
 import { createApiRouter } from './routes.js';
 import { errorHandler } from './shared/middlewares/error-handler.js';
 import { notFoundHandler } from './shared/middlewares/not-found.js';
@@ -19,13 +21,15 @@ const REQUEST_ID_MAX_LENGTH = 128;
 export interface AppDependencies {
   env: Env;
   logger: Logger;
+  /** Inyectable para tests; por defecto se construye a partir de env. */
+  geocoder?: ReverseGeocoder;
 }
 
 /**
  * Fabrica de la aplicacion Express. No abre puertos: eso lo hace server.ts.
  * Asi la app puede instanciarse en tests con dependencias controladas.
  */
-export function createApp({ env, logger }: AppDependencies): Express {
+export function createApp({ env, logger, geocoder }: AppDependencies): Express {
   const app = express();
 
   app.disable('x-powered-by');
@@ -80,7 +84,7 @@ export function createApp({ env, logger }: AppDependencies): Express {
     }),
   );
 
-  app.use(API_PREFIX, createApiRouter());
+  app.use(API_PREFIX, createApiRouter({ geocoder: geocoder ?? createReverseGeocoder(env) }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

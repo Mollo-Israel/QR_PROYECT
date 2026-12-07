@@ -20,7 +20,7 @@ function toAppError(err: unknown): AppError {
   if (err instanceof AppError) return err;
 
   if (err instanceof ZodError) {
-    return new AppError(400, 'Los datos enviados no son validos', {
+    return new AppError(400, 'Los datos enviados no son válidos', {
       code: 'VALIDATION_ERROR',
       details: z.flattenError(err),
       cause: err,

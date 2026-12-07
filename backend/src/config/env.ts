@@ -25,6 +25,23 @@ const envSchema = z.object({
     .positive()
     .default(15 * 60 * 1000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
+
+  // Geocodificacion inversa (coordenadas -> direccion). Proveedor por defecto: Nominatim (OpenStreetMap).
+  GEOCODING_BASE_URL: z.url().default('https://nominatim.openstreetmap.org'),
+  // Nominatim exige identificar la aplicacion con un User-Agent propio.
+  GEOCODING_USER_AGENT: z.string().min(3).default('QR_PROYECT/0.1 (demo)'),
+  // Email de contacto opcional que Nominatim recomienda enviar (parametro "email").
+  GEOCODING_EMAIL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.email().optional(),
+  ),
+  GEOCODING_LANGUAGE: z.string().min(2).default('es'),
+  GEOCODING_TIMEOUT_MS: z.coerce.number().int().positive().default(6000),
+  GEOCODING_CACHE_TTL_MS: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(24 * 60 * 60 * 1000),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;
