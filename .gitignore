@@ -1,0 +1,30 @@
+# Dependencias
+node_modules/
+
+# Builds y caches
+dist/
+out-tsc/
+coverage/
+.angular/
+.sass-cache/
+*.tsbuildinfo
+
+# Variables de entorno (NUNCA se suben; usa los .env.example)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editores
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# Sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+{
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "eslint.workingDirectories": [{ "directory": "backend" }, { "directory": "frontend" }],
+  "files.eol": "\n",
+  "typescript.tsdk": "frontend/node_modules/typescript/lib"
+}
