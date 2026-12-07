@@ -25,6 +25,11 @@ export class ProductsService {
     return product;
   }
 
+  /** Producto con exactamente este codigo (validacion "ya esta registrado?" al escanear). */
+  findByCode(code: string): Product | undefined {
+    return this.#repository.findByCode(code);
+  }
+
   create(input: ProductInput): Product {
     this.#assertCodeAvailable(input.code);
     return this.#repository.create(input, this.#now());

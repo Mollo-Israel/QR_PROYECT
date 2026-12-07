@@ -11,7 +11,8 @@ export function createProductsRouter(db: Database): Router {
 
   router.get('/', controller.list);
   router.post('/', controller.create);
-  // Antes de "/:id" para que "codes" no se interprete como id.
+  // Antes de "/:id" para que "lookup" y "codes" no se interpreten como id.
+  router.get('/lookup', controller.lookup);
   router.get('/codes/generate', controller.generateCode);
   router.get('/:id', controller.get);
   router.put('/:id', controller.update);

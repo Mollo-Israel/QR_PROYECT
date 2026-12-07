@@ -27,4 +27,6 @@ export const listProductsQuerySchema = z.object({
   search: z.string().trim().max(120).optional(),
 });
 
+export const lookupQuerySchema = z.object({ code: z.string().trim().min(1).max(255) });
+
 export const generateCodeQuerySchema = z.object({ type: z.enum(GENERATABLE_CODE_TYPES) });

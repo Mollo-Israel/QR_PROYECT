@@ -136,6 +136,19 @@ describe('API /api/v1/products', () => {
     expect(error(res).details?.fieldErrors).toHaveProperty(field);
   });
 
+  it('busca por codigo exacto: encontrado o no', async () => {
+    await create(qrProduct);
+
+    const found = await request(app).get(`/api/v1/products/lookup?code=${qrProduct.code}`);
+    expect(found.status).toBe(200);
+    expect(found.body).toMatchObject({ found: true, product: { name: 'Strawberry' } });
+
+    const partial = await request(app).get('/api/v1/products/lookup?code=QR-8F3');
+    expect(partial.body).toEqual({ found: false });
+
+    expect((await request(app).get('/api/v1/products/lookup')).status).toBe(400);
+  });
+
   it('responde 404 al editar o eliminar un producto inexistente', async () => {
     expect((await request(app).put('/api/v1/products/99').send(qrProduct)).status).toBe(404);
     expect((await request(app).delete('/api/v1/products/99')).status).toBe(404);

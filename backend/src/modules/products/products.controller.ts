@@ -4,6 +4,7 @@ import type { ProductsService } from './products.service.js';
 import {
   generateCodeQuerySchema,
   listProductsQuerySchema,
+  lookupQuerySchema,
   productIdSchema,
   productInputSchema,
 } from './products.schemas.js';
@@ -18,6 +19,13 @@ export class ProductsController {
   list = (req: Request, res: Response): void => {
     const { search } = listProductsQuerySchema.parse(req.query);
     res.json({ items: this.#service.list(search) });
+  };
+
+  /** Siempre 200: que el codigo no exista es una respuesta normal, no un error. */
+  lookup = (req: Request, res: Response): void => {
+    const { code } = lookupQuerySchema.parse(req.query);
+    const product = this.#service.findByCode(code);
+    res.json(product ? { found: true, product } : { found: false });
   };
 
   get = (req: Request, res: Response): void => {
