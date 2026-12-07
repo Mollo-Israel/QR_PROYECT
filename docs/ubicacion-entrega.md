@@ -11,8 +11,8 @@ Demo funcional: `/app/map` (los productos y el carrito están simulados).
 
 ## Flujo de usuario
 
-1. En el carrito, el cliente pulsa **"Agregar mi ubicación"** y se abre el modal con el mapa.
-2. **"Usar mi ubicación actual"** toma la posición del GPS del dispositivo. También puede **tocar el mapa** o **arrastrar el pin**.
+1. En el carrito (botón **"Carrito"** de la cabecera), el cliente pulsa **"Agregar mi ubicación"** y se abre el modal con el mapa encima.
+2. **"Usar mi ubicación actual"** escucha el GPS hasta 12 s y se queda con la lectura **más precisa** (se detiene al llegar a ±30 m). También puede **tocar el mapa** o **arrastrar el pin**.
 3. La dirección se completa sola y el cliente puede corregirla. Si no se encuentra, se le pide que la escriba.
 4. **"Limpiar ubicación"** quita el punto fijado.
 5. **"Confirmar ubicación"** cierra el modal y el bloque se agrega al mensaje.
@@ -29,17 +29,18 @@ Referencia: Portón negro, 2do piso
 
 ## Validaciones y casos controlados
 
-| Situación                                              | Comportamiento                                                                 |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| El cliente niega el permiso de ubicación               | Mensaje guiado: puede activarlo en el navegador o marcar el punto en el mapa   |
-| GPS desactivado, sin señal o demora (más de 15 s)      | Mensaje específico para cada caso; el mapa sigue disponible para marcar a mano |
-| Página sin HTTPS o navegador sin geolocalización       | Se explica y se ofrece marcar el punto en el mapa                              |
-| Ubicación poco precisa (más de 100 m)                  | Aviso "ubicación aproximada (±N m)" y se muestra el círculo de precisión       |
-| No se encuentra dirección para el punto                | Aviso y **dirección obligatoria escrita a mano**; el enlace se envía igual     |
-| El servicio de direcciones falla o no responde         | Aviso, botón "vuelve a intentarlo" y opción de escribir la dirección           |
-| Dirección vacía o demasiado corta (menos de 5 caract.) | No permite confirmar y muestra el error en el campo                            |
-| Texto del cliente con saltos de línea o muy largo      | Se normaliza (una línea; máx. 200 caracteres la dirección, 120 la referencia)  |
-| Reabrir para cambiar la ubicación                      | Conserva la dirección y la referencia que el cliente dejó                      |
+| Situación                                               | Comportamiento                                                                            |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| El cliente niega el permiso de ubicación                | Mensaje guiado: puede activarlo en el navegador o marcar el punto en el mapa              |
+| GPS desactivado, sin señal o demora (más de 15 s)       | Mensaje específico para cada caso; el mapa sigue disponible para marcar a mano            |
+| Página sin HTTPS o navegador sin geolocalización        | Se explica y se ofrece marcar el punto en el mapa                                         |
+| Ubicación aproximada (100 m – 1 km)                     | Se fija el pin, aviso "ubicación aproximada (±N m)" y se encuadra el círculo de precisión |
+| Ubicación muy imprecisa (más de 1 km, ej. por IP en PC) | **No se pone pin**: se muestra la zona estimada y se pide tocar el punto exacto           |
+| No se encuentra dirección para el punto                 | Aviso y **dirección obligatoria escrita a mano**; el enlace se envía igual                |
+| El servicio de direcciones falla o no responde          | Aviso, botón "vuelve a intentarlo" y opción de escribir la dirección                      |
+| Dirección vacía o demasiado corta (menos de 5 caract.)  | No permite confirmar y muestra el error en el campo                                       |
+| Texto del cliente con saltos de línea o muy largo       | Se normaliza (una línea; máx. 200 caracteres la dirección, 120 la referencia)             |
+| Reabrir para cambiar la ubicación                       | Conserva la dirección y la referencia que el cliente dejó                                 |
 
 ## Arquitectura
 
@@ -138,7 +139,11 @@ mínimo con Leaflet desde CDN; la versión completa con validaciones es la de `d
   mapa.on('click', (e) => fijar(e.latlng.lat, e.latlng.lng));
   document.getElementById('btn-ubicacion').onclick = () =>
     navigator.geolocation.getCurrentPosition(
-      (pos) => fijar(pos.coords.latitude, pos.coords.longitude),
+      // Una PC sin GPS/Wi-Fi solo da una estimacion por IP (±decenas de km): no la uses como punto exacto.
+      (pos) =>
+        pos.coords.accuracy > 1000
+          ? alert('Solo pudimos estimar tu zona. Toca tu ubicación exacta en el mapa.')
+          : fijar(pos.coords.latitude, pos.coords.longitude),
       () => alert('No pudimos obtener tu ubicación. Marca tu ubicación tocando el mapa.'),
       { enableHighAccuracy: true, timeout: 15000 },
     );
@@ -181,6 +186,14 @@ implementación ya evita:
    **no aplique la negrita**. Hay que quitar los espacios sobrantes (`trim()`) de los nombres antes
    de envolverlos en `*`.
 
+## Precisión de la ubicación (importante)
+
+El navegador entrega la mejor posición que **el dispositivo** puede calcular:
+
+- **Celular con GPS:** de 5 a 30 m. Es el caso real de los clientes que piden desde el móvil.
+- **Laptop con Wi-Fi:** de 20 a 100 m (posicionamiento por redes Wi-Fi cercanas).
+- **PC de escritorio por cable:** solo **por IP**, con ±10–50 km (aproximadamente la ciudad). Ningún código puede mejorar eso; por eso en ese caso no se fija un pin falso y se pide marcar el punto en el mapa.
+
 ## Puesta en producción
 
 | Tema                  | Demo (actual)                                      | Recomendación para producción                                                                                              |
@@ -188,7 +201,7 @@ implementación ya evita:
 | Teselas del mapa      | `tile.openstreetmap.org` (gratis, uso moderado)    | Con tráfico real, un proveedor de teselas (MapTiler, Stadia, Google). Se cambia en `DELIVERY_LOCATION_CONFIG.tileUrl`      |
 | Direcciones           | Nominatim público (máx. 1 petición/s, sin API key) | Configurar `GEOCODING_EMAIL` y un `GEOCODING_USER_AGENT` propio; con volumen, un Nominatim propio o un proveedor comercial |
 | HTTPS                 | `localhost` cuenta como seguro                     | **Obligatorio**: sin HTTPS el navegador bloquea el GPS (el mapa manual sigue funcionando)                                  |
-| Teléfono de WhatsApp  | Vacío (el usuario elige el chat)                   | Número del comercio en `ORDER_DEMO_CONFIG.whatsappPhone`                                                                   |
+| Teléfono de WhatsApp  | `59177998582` (591 = Bolivia + 77998582)           | Número del comercio en `ORDER_DEMO_CONFIG.whatsappPhone` (formato internacional, solo dígitos)                             |
 | Ubicación obligatoria | No (`locationRequired: false`)                     | Según el negocio: `true` si todos los pedidos son a domicilio                                                              |
 
 ## Probar desde un celular
