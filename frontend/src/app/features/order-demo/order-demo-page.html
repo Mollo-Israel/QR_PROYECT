@@ -1,136 +1,200 @@
-<section class="demo">
-  <header class="demo__intro">
-    <h1>Pedido por WhatsApp con ubicación de entrega</h1>
-    <p>
-      Demo funcional: el catálogo y el carrito están <strong>simulados</strong>. La funcionalidad
-      nueva es <strong>📍 Ubicación de entrega</strong>, dentro del carrito: fija tu ubicación en el
-      mapa y se adjunta al mensaje (dirección en texto + enlace de Google Maps).
-    </p>
-  </header>
+<header class="topbar">
+  <span class="topbar__brand">🛡️ CANCHA</span>
+  <div class="topbar__actions">
+    <button type="button" class="btn btn--pill" (click)="toggleTheme()">
+      {{ theme() === 'dark' ? '☀️ Claro' : '🌙 Oscuro' }}
+    </button>
+    <button type="button" class="btn btn--pill btn--cart" (click)="openCart()">
+      🛒 Carrito
+      @if (cart.count() > 0) {
+        <span class="count">{{ cart.count() }}</span>
+      }
+    </button>
+  </div>
+</header>
 
-  <div class="demo__layout">
-    <section class="demo__catalog" aria-labelledby="catalog-title">
-      <h2 id="catalog-title">Productos</h2>
-      <div class="demo__products">
-        @for (product of products; track product.id) {
-          <app-product-card [product]="product" (added)="addToCart($event)" />
-        }
-      </div>
-    </section>
+<section class="hero">
+  <h1>🛡️ Catálogo Oficial Cancha</h1>
+  <p>Explora nuestros productos con múltiples opciones de precios y especificaciones completas.</p>
+</section>
 
-    <aside class="cart" aria-labelledby="cart-title">
-      <h2 id="cart-title" class="cart__title">
-        🛒 Tu carrito de compras <span class="cart__badge">{{ cart.count() }}</span>
-      </h2>
+<main class="container">
+  <div class="search">
+    <input
+      type="search"
+      class="search__input"
+      placeholder="🔍 Buscar productos..."
+      aria-label="Buscar productos"
+      [value]="search()"
+      (input)="search.set($any($event.target).value)"
+    />
+    <label class="switch">
+      <input
+        type="checkbox"
+        [checked]="searchByName()"
+        (change)="searchByName.set(!searchByName())"
+      />
+      Por nombre
+    </label>
+    <label class="switch">
+      <input
+        type="checkbox"
+        [checked]="searchByDescription()"
+        (change)="searchByDescription.set(!searchByDescription())"
+      />
+      Por descripción
+    </label>
+  </div>
 
-      @if (cart.isEmpty()) {
-        <p class="cart__empty">Tu carrito está vacío. Agrega productos del catálogo.</p>
-      } @else {
-        <ul class="cart__items">
-          @for (item of cart.items(); track cartItemKey(item)) {
-            <li class="cart__item">
-              <div class="cart__item-info">
-                <strong>{{ item.productName }}</strong>
-                <small>
-                  <span class="chip">{{ item.optionLabel }}</span>
-                  {{ formatPrice(item.unitPrice) }} c/u
-                </small>
-              </div>
-              <div class="cart__item-actions">
-                <div
-                  class="stepper"
-                  role="group"
-                  [attr.aria-label]="'Cantidad de ' + item.productName"
-                >
-                  <button
-                    type="button"
-                    (click)="cart.setQuantity(cartItemKey(item), item.quantity - 1)"
-                    aria-label="Restar"
-                  >
-                    −
-                  </button>
-                  <output>{{ item.quantity }}</output>
-                  <button
-                    type="button"
-                    (click)="cart.setQuantity(cartItemKey(item), item.quantity + 1)"
-                    aria-label="Sumar"
-                  >
-                    +
-                  </button>
-                </div>
-                <strong class="cart__line-total">{{ formatAmount(lineTotal(item)) }}</strong>
+  <h2 class="section-title">🔥 Productos Destacados</h2>
+  <div class="grid">
+    @for (product of products(); track product.id) {
+      <app-product-card [product]="product" (viewDetail)="selectedProduct.set($event)" />
+    } @empty {
+      <p class="muted">No se encontraron productos.</p>
+    }
+  </div>
+</main>
+
+<!-- Aviso: con un modal abierto el resto de la pagina es inerte, asi que se renderiza dentro de la cartilla. -->
+<ng-template #toast>
+  @if (toastVisible()) {
+    <div class="toast" role="status">
+      ✅ ¡Agregado al carrito con éxito!
+      <button type="button" class="btn btn--success" (click)="openCart()">Ver Carrito →</button>
+      <button
+        type="button"
+        class="toast__close"
+        aria-label="Cerrar aviso"
+        (click)="toastVisible.set(false)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</ng-template>
+@if (selectedProduct() === null) {
+  <ng-container [ngTemplateOutlet]="toast" />
+}
+
+<!-- Cartilla del producto -->
+<app-modal-dialog
+  size="lg"
+  [heading]="'ℹ️ ' + (selectedProduct()?.name ?? '')"
+  [open]="selectedProduct() !== null"
+  (closed)="selectedProduct.set(null)"
+>
+  @if (selectedProduct(); as product) {
+    <app-product-detail [product]="product" (added)="addToCart($event)" />
+    <ng-container [ngTemplateOutlet]="toast" />
+  }
+  <footer modalFooter>
+    <button type="button" class="btn" (click)="selectedProduct.set(null)">✕ Cerrar</button>
+  </footer>
+</app-modal-dialog>
+
+<!-- Carrito (solo desde el boton "Carrito") -->
+<app-modal-dialog
+  [heading]="'🛒 Tu Carrito de Compras (' + cart.count() + ')'"
+  [open]="cartOpen()"
+  (closed)="cartOpen.set(false)"
+>
+  @if (cart.isEmpty()) {
+    <p class="muted">Tu carrito está vacío.</p>
+  } @else {
+    <ul class="cart-items">
+      @for (item of cart.items(); track cartItemKey(item)) {
+        <li class="cart-item">
+          <div class="cart-item__thumb" aria-hidden="true">📦</div>
+          <div class="cart-item__body">
+            <strong>{{ item.productName }}</strong>
+            <small
+              ><span class="chip">{{ item.optionLabel }}</span>
+              {{ formatAmount(item.unitPrice) }} c/u</small
+            >
+            <div class="cart-item__row">
+              <div
+                class="stepper"
+                role="group"
+                [attr.aria-label]="'Cantidad de ' + item.productName"
+              >
                 <button
                   type="button"
-                  class="btn btn--danger"
-                  (click)="cart.remove(cartItemKey(item))"
-                  [attr.aria-label]="'Quitar ' + item.productName"
+                  (click)="cart.setQuantity(cartItemKey(item), item.quantity - 1)"
+                  aria-label="Restar"
                 >
-                  🗑
+                  −
+                </button>
+                <output>{{ item.quantity }}</output>
+                <button
+                  type="button"
+                  (click)="cart.setQuantity(cartItemKey(item), item.quantity + 1)"
+                  aria-label="Sumar"
+                >
+                  +
                 </button>
               </div>
-            </li>
-          }
-        </ul>
-
-        <div class="cart__summary">
-          <button type="button" class="link-button" (click)="cart.clear()">Vaciar carrito</button>
-          <p class="cart__total">
-            <small>Total estimado</small>
-            <strong>{{ formatAmount(cart.total()) }}</strong>
-          </p>
-        </div>
+              <strong class="cart-item__total">{{ formatAmount(lineTotal(item)) }}</strong>
+              <button
+                type="button"
+                class="btn btn--danger btn--round"
+                (click)="cart.remove(cartItemKey(item))"
+                [attr.aria-label]="'Quitar ' + item.productName"
+              >
+                🗑
+              </button>
+            </div>
+          </div>
+        </li>
       }
+    </ul>
 
-      <!-- ===== Funcionalidad nueva: ubicacion de entrega ===== -->
-      <section class="delivery" [class.delivery--invalid]="orderAttempted() && locationMissing()">
-        <h3 class="delivery__title">
-          📍 Ubicación de entrega
-          @if (!config.locationRequired) {
-            <small>(recomendado)</small>
-          }
-        </h3>
+    <div class="cart-summary">
+      <button type="button" class="link-button muted" (click)="cart.clear()">
+        🗑 Vaciar Carrito
+      </button>
+      <p class="cart-summary__total">
+        <small>Total Estimado</small>
+        <strong>{{ formatAmount(cart.total()) }}</strong>
+      </p>
+    </div>
 
-        @if (location(); as loc) {
-          <p class="delivery__address">{{ loc.address }}</p>
-          @if (loc.reference) {
-            <p class="delivery__reference">Referencia: {{ loc.reference }}</p>
-          }
+    <!-- ===== Funcionalidad nueva: ubicación de entrega ===== -->
+    <section class="delivery" [class.delivery--invalid]="orderAttempted() && locationMissing()">
+      <h3 class="delivery__title">📍 Ubicación de entrega</h3>
+      @if (location(); as loc) {
+        <p class="delivery__address">{{ loc.address }}</p>
+        @if (loc.reference) {
+          <p class="muted">Referencia: {{ loc.reference }}</p>
+        }
+        <div class="delivery__actions">
           <a [href]="buildGoogleMapsLink(loc.point)" target="_blank" rel="noopener"
             >Ver en Google Maps ↗</a
           >
-          <div class="delivery__actions">
-            <button type="button" class="btn" (click)="pickerOpen.set(true)">Cambiar</button>
-            <button type="button" class="btn btn--danger" (click)="location.set(null)">
-              Quitar
-            </button>
-          </div>
-        } @else {
-          <p class="delivery__hint">Agrega tu ubicación para que llegue junto con tu pedido.</p>
-          <button type="button" class="btn btn--primary" (click)="pickerOpen.set(true)">
-            Agregar mi ubicación
-          </button>
-          @if (orderAttempted() && locationMissing()) {
-            <p class="field__error" role="alert">
-              Debes agregar tu ubicación para hacer el pedido.
-            </p>
-          }
+          <button type="button" class="btn" (click)="pickerOpen.set(true)">Cambiar</button>
+          <button type="button" class="btn btn--danger" (click)="location.set(null)">Quitar</button>
+        </div>
+      } @else {
+        <p class="muted">Agrega tu ubicación para que llegue junto con tu pedido.</p>
+        <button type="button" class="btn btn--primary" (click)="pickerOpen.set(true)">
+          📍 Agregar mi ubicación
+        </button>
+        @if (orderAttempted() && locationMissing()) {
+          <p class="field__error" role="alert">Debes agregar tu ubicación para hacer el pedido.</p>
         }
-      </section>
-
-      @if (!cart.isEmpty()) {
-        <details class="preview">
-          <summary>Ver el mensaje que se enviará</summary>
-          <pre class="preview__text">{{ message() }}</pre>
-        </details>
       }
+    </section>
+  }
 
-      <button type="button" class="btn btn--whatsapp" (click)="order()" [disabled]="cart.isEmpty()">
-        Ordenar por WhatsApp
-      </button>
-    </aside>
-  </div>
-</section>
+  <footer modalFooter class="cart-footer">
+    <button type="button" class="btn" (click)="cartOpen.set(false)">Seguir Comprando</button>
+    <button type="button" class="btn btn--whatsapp" (click)="order()" [disabled]="cart.isEmpty()">
+      Ordenar por WhatsApp
+    </button>
+  </footer>
+</app-modal-dialog>
 
+<!-- Subcartilla: mapa (encima del carrito) -->
 <app-modal-dialog
   heading="📍 Ubicación de entrega"
   [open]="pickerOpen()"

@@ -1,0 +1,59 @@
+<div class="detail">
+  <div class="detail__media">
+    <div class="detail__image" aria-hidden="true">📦</div>
+    <span class="badge">{{ product().category }}</span>
+  </div>
+
+  <div class="detail__info">
+    <h3 class="detail__name">{{ product().name }}</h3>
+    <p class="detail__subtitle">{{ product().description }}</p>
+
+    <section class="box">
+      <h4 class="box__title">Selecciona una Opción de Precio:</h4>
+      <fieldset class="options">
+        <legend class="visually-hidden">Opción de precio</legend>
+        @for (option of product().options; track option.id) {
+          <label class="option" [class.option--selected]="option.id === selectedOptionId()">
+            <input
+              type="radio"
+              [name]="'option-' + product().id"
+              [checked]="option.id === selectedOptionId()"
+              (change)="selectedOptionId.set(option.id)"
+            />
+            <span class="option__text">
+              <strong>{{ option.label }}</strong>
+              <small>{{ option.detail }}</small>
+            </span>
+            <span class="option__price">{{ formatPrice(option.price) }}</span>
+          </label>
+        }
+      </fieldset>
+
+      <div class="detail__actions">
+        <span>Cant:</span>
+        <div class="stepper" role="group" aria-label="Cantidad">
+          <button
+            type="button"
+            (click)="changeQuantity(-1)"
+            [disabled]="quantity() <= 1"
+            aria-label="Restar"
+          >
+            −
+          </button>
+          <output>{{ quantity() }}</output>
+          <button type="button" (click)="changeQuantity(1)" aria-label="Sumar">+</button>
+        </div>
+        <button type="button" class="btn btn--primary detail__add" (click)="add()">
+          🛒 Agregar al Carrito
+        </button>
+      </div>
+    </section>
+
+    <h4 class="box__title">Descripción Completa</h4>
+    <div class="box detail__description">
+      @for (line of product().details; track $index) {
+        <p>{{ line }}</p>
+      }
+    </div>
+  </div>
+</div>

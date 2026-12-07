@@ -4,6 +4,13 @@ import { Shell } from './layout/shell/shell';
 
 /** Cada feature se carga de forma diferida (lazy) para mantener pequeno el bundle inicial. */
 export const routes: Routes = [
+  // Demo a pantalla completa con la disposicion del catalogo del cliente (sin el layout general).
+  {
+    path: 'app/map',
+    title: 'Pedido con ubicación | QR Project',
+    loadComponent: () =>
+      import('./features/order-demo/order-demo-page').then((m) => m.OrderDemoPage),
+  },
   {
     path: '',
     component: Shell,
@@ -13,12 +20,6 @@ export const routes: Routes = [
         pathMatch: 'full',
         title: 'Inicio | QR Project',
         loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
-      },
-      {
-        path: 'app/map',
-        title: 'Pedido con ubicación | QR Project',
-        loadComponent: () =>
-          import('./features/order-demo/order-demo-page').then((m) => m.OrderDemoPage),
       },
       {
         path: 'app/productos',

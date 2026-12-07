@@ -15,7 +15,13 @@ import {
 @Component({
   selector: 'app-modal-dialog',
   template: `
-    <dialog #dialog class="modal" [attr.aria-labelledby]="titleId" (cancel)="onCancel($event)">
+    <dialog
+      #dialog
+      class="modal"
+      [class.modal--lg]="size() === 'lg'"
+      [attr.aria-labelledby]="titleId"
+      (cancel)="onCancel($event)"
+    >
       @if (open()) {
         <header class="modal__header">
           <h2 [id]="titleId" class="modal__title">{{ heading() }}</h2>
@@ -26,6 +32,7 @@ import {
         <div class="modal__body">
           <ng-content />
         </div>
+        <ng-content select="[modalFooter]" />
       }
     </dialog>
   `,
@@ -35,6 +42,7 @@ import {
 export class ModalDialog {
   readonly open = input.required<boolean>();
   readonly heading = input.required<string>();
+  readonly size = input<'md' | 'lg'>('md');
   readonly closed = output();
 
   protected readonly titleId = `modal-title-${crypto.randomUUID()}`;
