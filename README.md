@@ -2,21 +2,21 @@
 
 Aplicación web full-stack: **Angular 22** (frontend) + **Node.js 24 / Express 5** (API REST), ambos en **TypeScript** y preparados para ejecutarse con **Docker**.
 
-| Capa     | Tecnología                                                                    |
-| -------- | ----------------------------------------------------------------------------- |
-| Frontend | Angular 22 (standalone, zoneless, signals, `httpResource`), SCSS, Vitest      |
-| Backend  | Express 5, TypeScript 6, Zod (validación), Pino (logs), Helmet, rate limiting |
-| Calidad  | ESLint (type-aware), Prettier, Vitest + Supertest, GitHub Actions             |
-| Infra    | Docker multi-stage, Docker Compose (dev con hot reload + prod con nginx)      |
+| Capa     | Tecnología                                                                      |
+| -------- | ------------------------------------------------------------------------------- |
+| Frontend | Angular 22 (standalone, zoneless, signals, `httpResource`), SCSS, Vitest        |
+| Backend  | Express 5, TypeScript 6, Zod (validación), SQLite (`node:sqlite`), Pino, Helmet |
+| Calidad  | ESLint (type-aware), Prettier, Vitest + Supertest, GitHub Actions               |
+| Infra    | Docker multi-stage, Docker Compose (dev con hot reload + prod con nginx)        |
 
 ---
 
 ## Funcionalidades
 
-| Ruta             | Funcionalidad                                                                                                                                                             | Documentación                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `/app/map`       | **Ubicación de entrega** en el pedido por WhatsApp: mapa, "usar mi ubicación", limpiar, dirección por geocodificación inversa y enlace de Google Maps adjuntos al mensaje | [docs/ubicacion-entrega.md](docs/ubicacion-entrega.md) |
-| `/app/productos` | Próximamente                                                                                                                                                              | —                                                      |
+| Ruta             | Funcionalidad                                                                                                                                                                        | Documentación                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `/app/map`       | **Ubicación de entrega** en el pedido por WhatsApp: mapa, "usar mi ubicación", limpiar, dirección por geocodificación inversa y enlace de Google Maps adjuntos al mensaje            | [docs/ubicacion-entrega.md](docs/ubicacion-entrega.md) |
+| `/app/productos` | **Productos con lector QR / código de barras**: listado con búsqueda, alta escaneando con la cámara (o una foto), generación de códigos, edición y eliminación. Base de datos SQLite | [docs/productos.md](docs/productos.md)                 |
 
 ---
 
@@ -51,6 +51,8 @@ docker compose -f compose.prod.yaml up --build -d
 # http://localhost:8080  (nginx sirve Angular y hace proxy de /api al backend)
 docker compose -f compose.prod.yaml down
 ```
+
+La base de datos SQLite vive en el volumen `backend-data`: sobrevive a `down`/`up` y a las reconstrucciones. Para empezar de cero: `docker compose down -v`.
 
 ---
 
