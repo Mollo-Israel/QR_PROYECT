@@ -1,0 +1,26 @@
+<section class="home">
+  <h1>QR Project</h1>
+  <p class="subtitle">Base del proyecto: Angular + Node.js/Express en Docker.</p>
+
+  <article class="status-card" aria-live="polite">
+    <h2>Estado del backend</h2>
+
+    @if (health.isLoading()) {
+      <p class="status status--loading">Comprobando conexion...</p>
+    } @else if (errorMessage(); as message) {
+      <p class="status status--error">Sin conexion: {{ message }}</p>
+    } @else if (health.value(); as status) {
+      <p class="status status--ok">API operativa</p>
+      <dl>
+        <dt>Uptime</dt>
+        <dd>{{ status.uptime }} s</dd>
+        <dt>Hora del servidor</dt>
+        <dd>{{ status.timestamp | date: 'medium' }}</dd>
+      </dl>
+    }
+
+    <button type="button" (click)="health.reload()" [disabled]="health.isLoading()">
+      Volver a comprobar
+    </button>
+  </article>
+</section>
