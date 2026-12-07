@@ -21,6 +21,10 @@ services:
       # Geocodificacion inversa (Nominatim/OpenStreetMap). Ver docs/ubicacion-entrega.md
       GEOCODING_USER_AGENT: ${GEOCODING_USER_AGENT:-QR_PROYECT/0.1 (demo)}
       GEOCODING_EMAIL: ${GEOCODING_EMAIL:-}
+      # SQLite en un volumen: los productos sobreviven a reinicios y reconstrucciones.
+      DATABASE_PATH: /app/data/app.db
+    volumes:
+      - backend-data:/app/data
     ports:
       - '${BACKEND_PORT:-3000}:3000'
     healthcheck:
@@ -76,3 +80,6 @@ services:
         - action: sync+restart
           path: ./frontend/proxy.conf.mjs
           target: /app/proxy.conf.mjs
+
+volumes:
+  backend-data:
