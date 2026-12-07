@@ -1,0 +1,114 @@
+<div class="picker">
+  <div class="picker__actions">
+    <button
+      type="button"
+      class="btn btn--primary"
+      (click)="store.locate()"
+      [disabled]="store.locating()"
+    >
+      {{ store.locating() ? 'Obteniendo ubicación…' : '🎯 Usar mi ubicación actual' }}
+    </button>
+    <button type="button" class="btn" (click)="store.clear()" [disabled]="!store.point()">
+      🧹 Limpiar ubicación
+    </button>
+  </div>
+
+  <p class="picker__hint">
+    También puedes tocar el mapa o arrastrar el pin para ajustar el punto exacto.
+  </p>
+
+  <div class="picker__alerts" aria-live="polite">
+    @if (store.geolocationError(); as message) {
+      <p class="alert alert--warning" role="alert">{{ message }}</p>
+    }
+    @if (store.isApproximate()) {
+      <p class="alert alert--info">
+        Tu ubicación es aproximada (±{{ store.accuracyM() }} m). Arrastra el pin hasta tu ubicación
+        exacta.
+      </p>
+    }
+  </div>
+
+  <app-location-map
+    [point]="store.point()"
+    [accuracyM]="store.accuracyM()"
+    (pointPicked)="store.setManualPoint($event)"
+  />
+
+  @if (store.point(); as point) {
+    <section class="picker__details" aria-live="polite">
+      <p class="picker__coords">
+        <span>{{ formatCoordinates(point) }}</span>
+        <a [href]="buildGoogleMapsLink(point)" target="_blank" rel="noopener"
+          >Ver en Google Maps ↗</a
+        >
+      </p>
+
+      <label class="field">
+        <span class="field__label">Dirección</span>
+
+        @switch (store.addressStatus()) {
+          @case ('loading') {
+            <span class="field__help">Buscando la dirección de este punto…</span>
+          }
+          @case ('found') {
+            <span class="field__help">Encontramos esta dirección. Corrígela si no es exacta.</span>
+          }
+          @case ('not-found') {
+            <span class="field__help field__help--warning">
+              No encontramos una dirección para este punto. Escríbela para que el repartidor te
+              ubique (el enlace del mapa se enviará igual).
+            </span>
+          }
+          @case ('error') {
+            <span class="field__help field__help--warning">
+              No pudimos consultar la dirección en este momento. Escríbela manualmente o
+              <button type="button" class="link-button" (click)="store.retryAddress()">
+                vuelve a intentarlo</button
+              >.
+            </span>
+          }
+        }
+
+        <textarea
+          rows="2"
+          [value]="store.addressText()"
+          (input)="onAddressInput($event)"
+          [attr.maxlength]="store.addressMaxLength"
+          [disabled]="store.addressStatus() === 'loading'"
+          [attr.aria-invalid]="store.submitted() && !!store.addressError()"
+          placeholder="Ej.: Av. Heroínas 123, zona Centro"
+        ></textarea>
+
+        @if (store.submitted() && store.addressError(); as error) {
+          <span class="field__error" role="alert">{{ error }}</span>
+        }
+      </label>
+
+      <label class="field">
+        <span class="field__label">Referencia <small>(opcional)</small></span>
+        <input
+          type="text"
+          [value]="store.reference()"
+          (input)="onReferenceInput($event)"
+          [attr.maxlength]="store.referenceMaxLength"
+          placeholder="Ej.: portón negro, 2do piso, frente a la farmacia"
+        />
+      </label>
+    </section>
+  } @else {
+    <p class="picker__empty">Aún no fijaste ninguna ubicación.</p>
+  }
+
+  <footer class="picker__footer">
+    <button type="button" class="btn" (click)="cancelled.emit()">Cancelar</button>
+    <button
+      type="button"
+      class="btn btn--success"
+      (click)="confirm()"
+      [disabled]="!store.canConfirm()"
+    >
+      Confirmar ubicación
+    </button>
+  </footer>
+</div>

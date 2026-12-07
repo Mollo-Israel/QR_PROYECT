@@ -1,0 +1,32 @@
+.location-map {
+  display: block;
+  position: relative;
+  isolation: isolate; // los z-index de Leaflet no se salen del componente
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.location-map__canvas {
+  height: min(45vh, 340px);
+  min-height: 240px;
+  cursor: crosshair;
+}
+
+.location-map__pin {
+  background: none;
+  border: none;
+
+  path {
+    fill: var(--color-danger);
+    stroke: #fff;
+    stroke-width: 1.5;
+  }
+}
+
+.location-map__accuracy {
+  fill: var(--color-accent);
+  fill-opacity: 0.12;
+  stroke: var(--color-accent);
+  stroke-width: 1;
+}

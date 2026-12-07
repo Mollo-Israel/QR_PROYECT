@@ -10,6 +10,7 @@
   --color-success: light-dark(#1a7f37, #3fb950);
   --color-danger: light-dark(#d1242f, #f85149);
   --color-accent: light-dark(#0969da, #4493f8);
+  --color-warning: light-dark(#9a6700, #d29922);
 
   font-family:
     system-ui,
@@ -48,5 +49,127 @@ button {
   &:disabled {
     cursor: not-allowed;
     opacity: 0.6;
+  }
+}
+
+/* ---------- Componentes base reutilizables ---------- */
+.btn {
+  &--primary {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  &--success {
+    border-color: var(--color-success);
+    background: var(--color-success);
+    color: #fff;
+  }
+
+  &--danger {
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+    background: transparent;
+  }
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+.alert {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+
+  &--warning {
+    border: 1px solid var(--color-warning);
+    background: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  }
+
+  &--info {
+    border: 1px solid var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
+}
+
+.field {
+  display: grid;
+  gap: 0.375rem;
+
+  input,
+  textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+    font: inherit;
+    color: inherit;
+    background: var(--color-surface);
+    resize: vertical;
+
+    &[aria-invalid='true'] {
+      border-color: var(--color-danger);
+    }
+  }
+}
+
+.field__label {
+  font-weight: 600;
+}
+
+.field__help {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+
+  &--warning {
+    color: var(--color-warning);
+  }
+}
+
+.field__error {
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+}
+
+.btn--whatsapp {
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 999px;
+  font-weight: 700;
+  color: #fff;
+  background: #25d366;
+}
+
+.chip {
+  padding: 0 0.375rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-accent);
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+
+  button {
+    padding: 0.25rem 0.625rem;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  output {
+    min-width: 2rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
 }
