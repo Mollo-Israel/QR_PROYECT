@@ -14,10 +14,10 @@ const REVERSE_URL = '/api/v1/geocoding/reverse?lat=-17.393500&lng=-66.157000';
 describe('LocationPickerStore', () => {
   let store: LocationPickerStore;
   let http: HttpTestingController;
-  let geolocation: { getCurrentPosition: ReturnType<typeof vi.fn<() => Promise<GeoFix>>> };
+  let geolocation: { locate: ReturnType<typeof vi.fn<() => Promise<GeoFix>>> };
 
   beforeEach(() => {
-    geolocation = { getCurrentPosition: vi.fn<() => Promise<GeoFix>>() };
+    geolocation = { locate: vi.fn<() => Promise<GeoFix>>() };
     TestBed.configureTestingModule({
       providers: [
         LocationPickerStore,
@@ -39,7 +39,7 @@ describe('LocationPickerStore', () => {
   }
 
   it('fija la ubicacion GPS y rellena la direccion encontrada', async () => {
-    geolocation.getCurrentPosition.mockResolvedValue({ point: POINT, accuracyM: 12 });
+    geolocation.locate.mockResolvedValue({ point: POINT, accuracyM: 12 });
 
     await store.locate();
     expect(store.source()).toBe('gps');
@@ -65,7 +65,7 @@ describe('LocationPickerStore', () => {
   });
 
   it('muestra el mensaje de error de geolocalizacion sin fijar punto', async () => {
-    geolocation.getCurrentPosition.mockRejectedValue(new GeolocationError('PERMISSION_DENIED'));
+    geolocation.locate.mockRejectedValue(new GeolocationError('PERMISSION_DENIED'));
 
     await store.locate();
 
@@ -101,8 +101,27 @@ describe('LocationPickerStore', () => {
     expect(store.confirm()).not.toBeNull();
   });
 
+  it('con precision muy baja (ej. por IP) NO fija pin: muestra la zona para marcar a mano', async () => {
+    geolocation.locate.mockResolvedValue({ point: POINT, accuracyM: 50_000 });
+
+    await store.locate();
+    TestBed.tick();
+
+    expect(store.point()).toBeNull();
+    expect(store.coarseArea()).toEqual({ point: POINT, accuracyM: 50_000 });
+    expect(store.canConfirm()).toBe(false);
+
+    store.setManualPoint({ lat: -17.4, lng: -66.16 });
+    expect(store.coarseArea()).toBeNull();
+    expect(store.source()).toBe('manual');
+    TestBed.tick();
+    http
+      .expectOne('/api/v1/geocoding/reverse?lat=-17.400000&lng=-66.160000')
+      .flush({ found: false, provider: 'x' });
+  });
+
   it('marca como aproximada una ubicacion GPS poco precisa', async () => {
-    geolocation.getCurrentPosition.mockResolvedValue({ point: POINT, accuracyM: 800 });
+    geolocation.locate.mockResolvedValue({ point: POINT, accuracyM: 800 });
 
     await store.locate();
     expectReverseRequest().flush({ found: false, provider: 'x' });

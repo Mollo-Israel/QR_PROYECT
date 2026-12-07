@@ -9,7 +9,7 @@ import {
 } from './data-access/reverse-geocoding';
 import { DELIVERY_LOCATION_CONFIG } from './delivery-location.config';
 import { formatCoordinates, type GeoPoint } from './domain/geo';
-import { GeolocationError } from './domain/geolocation';
+import { GeolocationError, type GeoFix } from './domain/geolocation';
 import {
   ADDRESS_MAX_LENGTH,
   REFERENCE_MAX_LENGTH,
@@ -35,6 +35,10 @@ export class LocationPickerStore {
   readonly source = signal<DeliveryLocation['source'] | null>(null);
   readonly accuracyM = signal<number | null>(null);
   readonly locating = signal(false);
+  /** Precision de la mejor lectura mientras se busca la ubicacion (para mostrar progreso). */
+  readonly locatingAccuracyM = signal<number | null>(null);
+  /** Zona estimada demasiado imprecisa para fijar un pin (ej. ubicacion por IP en una PC). */
+  readonly coarseArea = signal<GeoFix | null>(null);
   readonly #restored = signal<{ key: string; address: string } | null>(null);
   readonly geolocationError = signal<string | null>(null);
   readonly reference = signal('');
@@ -105,11 +109,24 @@ export class LocationPickerStore {
   }
 
   async locate(): Promise<void> {
+    const { desiredAccuracyM, locateTimeoutMs, coarseAccuracyM } = this.#config;
     this.locating.set(true);
+    this.locatingAccuracyM.set(null);
     this.geolocationError.set(null);
+    this.coarseArea.set(null);
     try {
-      const fix = await this.#geolocation.getCurrentPosition();
-      this.#setPoint(fix.point, 'gps', fix.accuracyM);
+      const fix = await this.#geolocation.locate({
+        desiredAccuracyM,
+        maxWaitMs: locateTimeoutMs,
+        onProgress: (progress) => this.locatingAccuracyM.set(progress.accuracyM),
+      });
+      if (fix.accuracyM > coarseAccuracyM) {
+        // No inventamos un punto exacto: se muestra la zona y el usuario toca su ubicacion.
+        this.point.set(null);
+        this.coarseArea.set(fix);
+      } else {
+        this.#setPoint(fix.point, 'gps', fix.accuracyM);
+      }
     } catch (error) {
       this.geolocationError.set(
         error instanceof GeolocationError
@@ -118,6 +135,7 @@ export class LocationPickerStore {
       );
     } finally {
       this.locating.set(false);
+      this.locatingAccuracyM.set(null);
     }
   }
 
@@ -125,6 +143,7 @@ export class LocationPickerStore {
   setManualPoint(point: GeoPoint): void {
     this.#setPoint(point, 'manual', null);
     this.geolocationError.set(null);
+    this.coarseArea.set(null);
   }
 
   retryAddress(): void {
@@ -133,6 +152,7 @@ export class LocationPickerStore {
 
   clear(): void {
     this.point.set(null);
+    this.coarseArea.set(null);
     this.source.set(null);
     this.accuracyM.set(null);
     this.geolocationError.set(null);

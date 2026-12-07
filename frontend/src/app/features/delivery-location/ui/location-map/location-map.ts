@@ -15,6 +15,7 @@ import * as L from 'leaflet';
 
 import { DELIVERY_LOCATION_CONFIG } from '../../delivery-location.config';
 import type { GeoPoint } from '../../domain/geo';
+import type { GeoFix } from '../../domain/geolocation';
 
 /** Pin propio en SVG: evita el problema de rutas de las imagenes por defecto de Leaflet. */
 const PIN_ICON = L.divIcon({
@@ -47,7 +48,10 @@ const PIN_ICON = L.divIcon({
 })
 export class LocationMap {
   readonly point = input<GeoPoint | null>(null);
+  /** Precision del punto GPS (null si el punto se marco a mano). */
   readonly accuracyM = input<number | null>(null);
+  /** Zona estimada sin punto exacto (ubicacion muy imprecisa). */
+  readonly area = input<GeoFix | null>(null);
   readonly pointPicked = output<GeoPoint>();
 
   readonly #config = inject(DELIVERY_LOCATION_CONFIG);
@@ -55,6 +59,7 @@ export class LocationMap {
   #map: L.Map | null = null;
   #marker: L.Marker | null = null;
   #accuracyCircle: L.Circle | null = null;
+  #areaCircle: L.Circle | null = null;
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -67,10 +72,15 @@ export class LocationMap {
         resizeObserver.disconnect();
         map.remove();
       });
-      this.#sync(this.point(), this.accuracyM(), true);
+      this.#sync(true);
     });
 
-    effect(() => this.#sync(this.point(), this.accuracyM(), false));
+    effect(() => {
+      this.point();
+      this.accuracyM();
+      this.area();
+      this.#sync(false);
+    });
   }
 
   #createMap(): L.Map {
@@ -88,17 +98,32 @@ export class LocationMap {
     return map;
   }
 
-  /** Refleja el estado (punto/precision) en el mapa. */
-  #sync(point: GeoPoint | null, accuracyM: number | null, initial: boolean): void {
+  /** Refleja el estado (punto, precision, zona) en el mapa. */
+  #sync(initial: boolean): void {
     const map = this.#map;
     if (!map) return;
+    const point = this.point();
+    const accuracyM = this.accuracyM();
+    const area = point ? null : this.area();
+
+    this.#accuracyCircle?.remove();
+    this.#accuracyCircle = null;
+    this.#areaCircle?.remove();
+    this.#areaCircle = null;
 
     if (!point) {
       this.#marker?.remove();
-      this.#accuracyCircle?.remove();
       this.#marker = null;
-      this.#accuracyCircle = null;
-      if (!initial) map.setView(this.#config.defaultCenter, this.#config.defaultZoom);
+      if (area) {
+        this.#areaCircle = L.circle(area.point, {
+          radius: area.accuracyM,
+          className: 'location-map__area',
+          interactive: false,
+        }).addTo(map);
+        map.fitBounds(this.#areaCircle.getBounds());
+      } else if (!initial) {
+        map.setView(this.#config.defaultCenter, this.#config.defaultZoom);
+      }
       return;
     }
 
@@ -116,18 +141,21 @@ export class LocationMap {
       });
     }
 
-    this.#accuracyCircle?.remove();
-    this.#accuracyCircle =
-      accuracyM !== null
-        ? L.circle(point, {
-            radius: accuracyM,
-            className: 'location-map__accuracy',
-            interactive: false,
-          }).addTo(map)
-        : null;
+    // Punto marcado a mano: el usuario ya esta mirando ahi, no se mueve el mapa.
+    if (accuracyM === null) return;
 
-    // Centra en el punto sin alejar el zoom si el usuario ya se acerco mas.
-    map.setView(point, Math.max(map.getZoom(), this.#config.focusZoom));
+    this.#accuracyCircle = L.circle(point, {
+      radius: accuracyM,
+      className: 'location-map__accuracy',
+      interactive: false,
+    }).addTo(map);
+
+    // Encuadre segun la precision REAL: sin acercar a nivel de calle un punto impreciso.
+    if (accuracyM > this.#config.approximateAccuracyM) {
+      map.fitBounds(this.#accuracyCircle.getBounds());
+    } else {
+      map.setView(point, Math.max(map.getZoom(), this.#config.focusZoom));
+    }
   }
 
   #emit(latlng: L.LatLng): void {

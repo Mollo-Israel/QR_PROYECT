@@ -38,12 +38,6 @@ export interface GeolocationEnvironment {
   isSecureContext: boolean;
 }
 
-export const DEFAULT_POSITION_OPTIONS: PositionOptions = {
-  enableHighAccuracy: true,
-  timeout: 15_000,
-  maximumAge: 0,
-};
-
 const ERROR_CODE_BY_POSITION_ERROR: Readonly<Record<number, GeolocationErrorCode>> = {
   1: 'PERMISSION_DENIED',
   2: 'POSITION_UNAVAILABLE',
@@ -57,9 +51,22 @@ function browserEnvironment(): GeolocationEnvironment {
   };
 }
 
-/** Ubicacion actual del dispositivo como Promise, con errores tipados (GeolocationError). */
-export function getCurrentPosition(
-  options: PositionOptions = DEFAULT_POSITION_OPTIONS,
+export interface WatchPositionOptions {
+  /** Al alcanzar esta precision (m) se deja de escuchar y se usa ese punto. */
+  desiredAccuracyM: number;
+  /** Tiempo maximo de escucha; al vencer se usa la mejor lectura obtenida. */
+  maxWaitMs: number;
+  /** Se llama cada vez que llega una lectura mas precisa que la anterior. */
+  onProgress?: (fix: GeoFix) => void;
+}
+
+/**
+ * Ubicacion actual del dispositivo, refinada: escucha varias lecturas (watchPosition)
+ * y se queda con la MAS PRECISA. La primera lectura suele ser aproximada (red/IP) y
+ * el GPS la mejora en segundos. Errores tipados con GeolocationError.
+ */
+export function watchBestPosition(
+  { desiredAccuracyM, maxWaitMs, onProgress }: WatchPositionOptions,
   env: GeolocationEnvironment = browserEnvironment(),
 ): Promise<GeoFix> {
   if (!env.isSecureContext) return Promise.reject(new GeolocationError('INSECURE_CONTEXT'));
@@ -67,17 +74,40 @@ export function getCurrentPosition(
   if (!geolocation) return Promise.reject(new GeolocationError('UNSUPPORTED'));
 
   return new Promise((resolve, reject) => {
-    geolocation.getCurrentPosition(
-      ({ coords }) =>
-        resolve({
+    let best: GeoFix | null = null;
+    const watch: { id?: number } = {};
+    let finished = false;
+
+    const finish = (error?: GeolocationError): void => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      if (watch.id !== undefined) geolocation.clearWatch(watch.id);
+      if (best) resolve(best);
+      else reject(error ?? new GeolocationError('TIMEOUT'));
+    };
+
+    const timer = setTimeout(() => finish(), maxWaitMs);
+
+    watch.id = geolocation.watchPosition(
+      ({ coords }) => {
+        const fix: GeoFix = {
           point: { lat: coords.latitude, lng: coords.longitude },
           accuracyM: Math.round(coords.accuracy),
-        }),
+        };
+        if (!best || fix.accuracyM < best.accuracyM) {
+          best = fix;
+          onProgress?.(fix);
+        }
+        if (fix.accuracyM <= desiredAccuracyM) finish();
+      },
       (error) =>
-        reject(
+        finish(
           new GeolocationError(ERROR_CODE_BY_POSITION_ERROR[error.code] ?? 'POSITION_UNAVAILABLE'),
         ),
-      options,
+      { enableHighAccuracy: true, maximumAge: 0, timeout: maxWaitMs },
     );
+    // Por si el navegador respondio de forma sincrona antes de tener el id.
+    if (finished) geolocation.clearWatch(watch.id);
   });
 }

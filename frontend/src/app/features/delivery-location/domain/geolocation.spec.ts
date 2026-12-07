@@ -1,42 +1,79 @@
-import { GeolocationError, getCurrentPosition, type GeolocationEnvironment } from './geolocation';
+import { GeolocationError, watchBestPosition, type GeolocationEnvironment } from './geolocation';
 
-function envWith(geolocation: Partial<Geolocation> | undefined, isSecureContext = true) {
-  return { geolocation, isSecureContext } as GeolocationEnvironment;
+const OPTIONS = { desiredAccuracyM: 30, maxWaitMs: 1000 };
+
+function position(lat: number, lng: number, accuracy: number) {
+  return { coords: { latitude: lat, longitude: lng, accuracy } } as GeolocationPosition;
 }
 
-function failingWith(code: number): Partial<Geolocation> {
-  return {
-    getCurrentPosition: (_ok, fail) => fail?.({ code } as GeolocationPositionError),
+/** Geolocation falsa: entrega las lecturas indicadas (o un error) de forma asincrona. */
+function fakeGeolocation(readings: GeolocationPosition[], errorCode?: number) {
+  const clearWatch = vi.fn();
+  const geolocation: Partial<Geolocation> = {
+    watchPosition: (ok, fail) => {
+      readings.forEach((reading, i) => setTimeout(() => ok(reading), i * 10));
+      if (errorCode !== undefined) {
+        setTimeout(
+          () => fail?.({ code: errorCode } as GeolocationPositionError),
+          readings.length * 10,
+        );
+      }
+      return 7;
+    },
+    clearWatch,
   };
+  return { clearWatch, env: { geolocation, isSecureContext: true } as GeolocationEnvironment };
 }
 
-describe('getCurrentPosition', () => {
-  it('resuelve con el punto y la precision redondeada', async () => {
-    const geolocation: Partial<Geolocation> = {
-      getCurrentPosition: (ok) =>
-        ok({
-          coords: { latitude: -17.39, longitude: -66.15, accuracy: 12.7 },
-        } as GeolocationPosition),
-    };
+describe('watchBestPosition', () => {
+  it('se detiene en cuanto alcanza la precision deseada', async () => {
+    const { env, clearWatch } = fakeGeolocation([
+      position(-17.36, -66.18, 50_000), // primera lectura por IP
+      position(-17.3935, -66.157, 12), // GPS
+      position(-17.4, -66.2, 5),
+    ]);
+    const progress: number[] = [];
 
-    await expect(getCurrentPosition({}, envWith(geolocation))).resolves.toEqual({
-      point: { lat: -17.39, lng: -66.15 },
-      accuracyM: 13,
-    });
+    const fix = await watchBestPosition(
+      { ...OPTIONS, onProgress: (f) => progress.push(f.accuracyM) },
+      env,
+    );
+
+    expect(fix).toEqual({ point: { lat: -17.3935, lng: -66.157 }, accuracyM: 12 });
+    expect(progress).toEqual([50_000, 12]);
+    expect(clearWatch).toHaveBeenCalledWith(7);
+  });
+
+  it('al agotar el tiempo devuelve la lectura mas precisa obtenida', async () => {
+    const { env } = fakeGeolocation([
+      position(1, 1, 900),
+      position(2, 2, 400),
+      position(3, 3, 700),
+    ]);
+
+    const fix = await watchBestPosition({ desiredAccuracyM: 10, maxWaitMs: 100 }, env);
+
+    expect(fix.accuracyM).toBe(400);
+  });
+
+  it('si falla despues de una lectura, usa la mejor lectura', async () => {
+    const { env } = fakeGeolocation([position(1, 1, 300)], 2);
+
+    await expect(watchBestPosition(OPTIONS, env)).resolves.toMatchObject({ accuracyM: 300 });
   });
 
   it.each([
     [1, 'PERMISSION_DENIED'],
     [2, 'POSITION_UNAVAILABLE'],
     [3, 'TIMEOUT'],
-  ])('traduce el error nativo %i a %s', async (nativeCode, code) => {
-    await expect(getCurrentPosition({}, envWith(failingWith(nativeCode)))).rejects.toMatchObject({
-      code,
-    });
+  ])('sin lecturas traduce el error nativo %i a %s', async (nativeCode, code) => {
+    const { env } = fakeGeolocation([], nativeCode);
+    await expect(watchBestPosition(OPTIONS, env)).rejects.toMatchObject({ code });
   });
 
-  it('rechaza en contextos no seguros (http) sin llamar al navegador', async () => {
-    const error = await getCurrentPosition({}, envWith(failingWith(1), false)).catch(
+  it('rechaza en contextos no seguros (http)', async () => {
+    const { env } = fakeGeolocation([position(1, 1, 5)]);
+    const error = await watchBestPosition(OPTIONS, { ...env, isSecureContext: false }).catch(
       (e: unknown) => e,
     );
     expect(error).toBeInstanceOf(GeolocationError);
@@ -44,8 +81,8 @@ describe('getCurrentPosition', () => {
   });
 
   it('rechaza si el navegador no soporta geolocalizacion', async () => {
-    await expect(getCurrentPosition({}, envWith(undefined))).rejects.toMatchObject({
-      code: 'UNSUPPORTED',
-    });
+    await expect(
+      watchBestPosition(OPTIONS, { geolocation: undefined, isSecureContext: true }),
+    ).rejects.toMatchObject({ code: 'UNSUPPORTED' });
   });
 });

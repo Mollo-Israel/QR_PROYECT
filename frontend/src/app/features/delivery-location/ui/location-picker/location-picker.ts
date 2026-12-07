@@ -31,6 +31,10 @@ export class LocationPicker implements OnInit {
   protected readonly formatCoordinates = formatCoordinates;
   protected readonly buildGoogleMapsLink = buildGoogleMapsLink;
 
+  protected formatDistance(meters: number): string {
+    return meters >= 1000 ? `${Math.round(meters / 1000)} km` : `${meters} m`;
+  }
+
   ngOnInit(): void {
     const initial = this.initial();
     if (initial) this.store.restore(initial);

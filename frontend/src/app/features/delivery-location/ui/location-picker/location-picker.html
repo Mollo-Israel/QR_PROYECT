@@ -6,7 +6,7 @@
       (click)="store.locate()"
       [disabled]="store.locating()"
     >
-      {{ store.locating() ? 'Obteniendo ubicación…' : '🎯 Usar mi ubicación actual' }}
+      {{ store.locating() ? 'Buscando tu ubicación…' : '🎯 Usar mi ubicación actual' }}
     </button>
     <button type="button" class="btn" (click)="store.clear()" [disabled]="!store.point()">
       🧹 Limpiar ubicación
@@ -18,13 +18,28 @@
   </p>
 
   <div class="picker__alerts" aria-live="polite">
+    @if (store.locating()) {
+      <p class="alert alert--info">
+        Buscando tu ubicación con la mayor precisión posible…
+        @if (store.locatingAccuracyM(); as accuracy) {
+          (precisión actual ±{{ formatDistance(accuracy) }})
+        }
+      </p>
+    }
+    @if (store.coarseArea(); as area) {
+      <p class="alert alert--warning" role="alert">
+        Tu dispositivo solo pudo estimar tu zona (±{{ formatDistance(area.accuracyM) }}), algo
+        habitual en computadoras sin GPS.
+        <strong>Acerca el mapa y toca tu ubicación exacta.</strong>
+      </p>
+    }
     @if (store.geolocationError(); as message) {
       <p class="alert alert--warning" role="alert">{{ message }}</p>
     }
     @if (store.isApproximate()) {
       <p class="alert alert--info">
-        Tu ubicación es aproximada (±{{ store.accuracyM() }} m). Arrastra el pin hasta tu ubicación
-        exacta.
+        Tu ubicación es aproximada (±{{ formatDistance(store.accuracyM() ?? 0) }}). Arrastra el pin
+        hasta tu ubicación exacta.
       </p>
     }
   </div>
@@ -32,6 +47,7 @@
   <app-location-map
     [point]="store.point()"
     [accuracyM]="store.accuracyM()"
+    [area]="store.coarseArea()"
     (pointPicked)="store.setManualPoint($event)"
   />
 
