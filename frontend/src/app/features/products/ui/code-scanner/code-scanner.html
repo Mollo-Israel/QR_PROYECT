@@ -1,0 +1,39 @@
+<div class="viewport">
+  <video #video class="viewport__video" playsinline muted aria-label="Vista de la cámara"></video>
+
+  @switch (status()) {
+    @case ('starting') {
+      <p class="viewport__overlay">Iniciando cámara…</p>
+    }
+    @case ('scanning') {
+      <div class="viewport__frame" aria-hidden="true"><span class="viewport__laser"></span></div>
+    }
+    @case ('error') {
+      <div class="viewport__overlay viewport__overlay--error" role="alert">
+        <p>{{ error() }}</p>
+        <button type="button" class="btn btn--outline" (click)="start()">Reintentar</button>
+      </div>
+    }
+  }
+</div>
+
+<p class="hint" role="status">
+  @if (status() === 'scanning') {
+    Apunta al código QR o de barras: se lee automáticamente.
+  }
+</p>
+
+@if (notice(); as message) {
+  <p class="alert alert--warning" role="alert">{{ message }}</p>
+}
+
+<label class="btn btn--outline upload" [class.upload--busy]="readingImage()">
+  {{ readingImage() ? 'Leyendo imagen…' : 'Subir foto del código' }}
+  <input
+    type="file"
+    accept="image/*"
+    class="visually-hidden"
+    [disabled]="readingImage()"
+    (change)="onImageSelected($event)"
+  />
+</label>

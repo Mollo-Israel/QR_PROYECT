@@ -1,0 +1,152 @@
+<section class="products">
+  <header class="products__header">
+    <div>
+      <h1 class="products__title">Productos</h1>
+      <p class="products__subtitle">Registra productos escaneando su código QR o de barras.</p>
+    </div>
+    <button type="button" class="btn btn--primary" (click)="openCreate()">+ Nuevo producto</button>
+  </header>
+
+  <div class="products__toolbar">
+    <label class="visually-hidden" for="product-search">Buscar productos</label>
+    <input
+      id="product-search"
+      type="search"
+      class="products__search"
+      placeholder="Buscar por nombre o código"
+      autocomplete="off"
+      [value]="search()"
+      (input)="onSearch($event)"
+    />
+    <span class="products__count" aria-live="polite">
+      {{ items().length }} {{ items().length === 1 ? 'producto' : 'productos' }}
+    </span>
+  </div>
+
+  @if (notice(); as message) {
+    <p class="alert alert--info" role="status">{{ message }}</p>
+  }
+
+  @if (products.error()) {
+    <div class="alert alert--warning" role="alert">
+      No se pudo cargar el listado.
+      <button type="button" class="link-button" (click)="products.reload()">Reintentar</button>
+    </div>
+  } @else if (items().length === 0 && !products.isLoading()) {
+    <div class="empty">
+      @if (search().trim()) {
+        <p>No hay productos que coincidan con «{{ search().trim() }}».</p>
+      } @else {
+        <p>Todavía no hay productos registrados.</p>
+        <button type="button" class="btn btn--primary" (click)="openCreate()">
+          Registrar el primero
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="table-wrap" [attr.aria-busy]="products.isLoading()">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Nombre</th>
+            <th scope="col" class="table__num">Cantidad</th>
+            <th scope="col">Registro</th>
+            <th scope="col">Actualizado</th>
+            <th scope="col"><span class="visually-hidden">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (product of items(); track product.id) {
+            <tr>
+              <td data-label="Código">
+                <div class="code-cell">
+                  <app-code-symbol
+                    class="code-cell__symbol"
+                    [code]="product.code"
+                    [codeType]="product.codeType"
+                    [showText]="false"
+                  />
+                  <div>
+                    <code class="code-cell__value">{{ product.code }}</code>
+                    <span class="chip">{{ codeTypeLabels[product.codeType] }}</span>
+                  </div>
+                </div>
+              </td>
+              <td data-label="Nombre" class="table__name">{{ product.name }}</td>
+              <td data-label="Cantidad" class="table__num">{{ product.quantity }}</td>
+              <td data-label="Registro">{{ codeSourceLabels[product.codeSource] }}</td>
+              <td data-label="Actualizado">
+                <time [attr.datetime]="product.updatedAt">
+                  {{ product.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
+                </time>
+              </td>
+              <td class="table__actions">
+                <button
+                  type="button"
+                  class="btn--outline"
+                  [attr.aria-label]="'Editar ' + product.name"
+                  (click)="openEdit(product)"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn--danger"
+                  [attr.aria-label]="'Eliminar ' + product.name"
+                  (click)="openDelete(product)"
+                >
+                  Eliminar
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<app-modal-dialog
+  size="lg"
+  [heading]="dialog()?.kind === 'edit' ? 'Editar producto' : 'Nuevo producto'"
+  [open]="dialog()?.kind === 'create' || dialog()?.kind === 'edit'"
+  (closed)="closeDialog()"
+>
+  @if (dialog()?.kind === 'create' || dialog()?.kind === 'edit') {
+    <app-product-form
+      [product]="formProduct()"
+      (saved)="onSaved($event)"
+      (cancelled)="closeDialog()"
+    />
+  }
+</app-modal-dialog>
+
+<app-modal-dialog
+  heading="Eliminar producto"
+  [open]="dialog()?.kind === 'delete'"
+  (closed)="closeDialog()"
+>
+  @if (dialog(); as current) {
+    @if (current.kind === 'delete') {
+      <p>
+        ¿Eliminar <strong>{{ current.product.name }}</strong> (código
+        <code>{{ current.product.code }}</code>)? Esta acción no se puede deshacer.
+      </p>
+      @if (deleteError(); as message) {
+        <p class="alert alert--warning" role="alert">{{ message }}</p>
+      }
+      <div modalFooter>
+        <button type="button" [disabled]="deleting()" (click)="closeDialog()">Cancelar</button>
+        <button
+          type="button"
+          class="btn btn--danger"
+          [disabled]="deleting()"
+          (click)="confirmDelete(current.product)"
+        >
+          {{ deleting() ? 'Eliminando…' : 'Eliminar' }}
+        </button>
+      </div>
+    }
+  }
+</app-modal-dialog>
