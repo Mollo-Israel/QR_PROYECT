@@ -18,6 +18,9 @@ services:
       CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-4200}
       # Delante de la API esta el proxy del dev-server de Angular.
       TRUST_PROXY: 1
+      # Geocodificacion inversa (Nominatim/OpenStreetMap). Ver docs/ubicacion-entrega.md
+      GEOCODING_USER_AGENT: ${GEOCODING_USER_AGENT:-QR_PROYECT/0.1 (demo)}
+      GEOCODING_EMAIL: ${GEOCODING_EMAIL:-}
     ports:
       - '${BACKEND_PORT:-3000}:3000'
     healthcheck:

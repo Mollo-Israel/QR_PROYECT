@@ -20,6 +20,9 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       # Delante de la API esta nginx (1 proxy de confianza).
       TRUST_PROXY: 1
+      # Geocodificacion inversa (Nominatim/OpenStreetMap). Ver docs/ubicacion-entrega.md
+      GEOCODING_USER_AGENT: ${GEOCODING_USER_AGENT:-QR_PROYECT/0.1 (demo)}
+      GEOCODING_EMAIL: ${GEOCODING_EMAIL:-}
     expose:
       - '3000'
     read_only: true
