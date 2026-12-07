@@ -1,0 +1,41 @@
+<article class="product">
+  <span class="product__category">{{ product().category }}</span>
+  <h3 class="product__name">{{ product().name }}</h3>
+  <p class="product__description">{{ product().description }}</p>
+
+  <fieldset class="product__options">
+    <legend>Opción de precio</legend>
+    @for (option of product().options; track option.id) {
+      <label class="option" [class.option--selected]="option.id === selectedOptionId()">
+        <input
+          type="radio"
+          [name]="'option-' + product().id"
+          [value]="option.id"
+          [checked]="option.id === selectedOptionId()"
+          (change)="selectedOptionId.set(option.id)"
+        />
+        <span class="option__text">
+          <strong>{{ option.label }}</strong>
+          <small>{{ option.detail }}</small>
+        </span>
+        <span class="option__price">{{ formatPrice(option.price) }}</span>
+      </label>
+    }
+  </fieldset>
+
+  <div class="product__actions">
+    <div class="stepper" role="group" aria-label="Cantidad">
+      <button
+        type="button"
+        (click)="changeQuantity(-1)"
+        [disabled]="quantity() <= 1"
+        aria-label="Restar"
+      >
+        −
+      </button>
+      <output>{{ quantity() }}</output>
+      <button type="button" (click)="changeQuantity(1)" aria-label="Sumar">+</button>
+    </div>
+    <button type="button" class="btn btn--primary" (click)="add()">🛒 Agregar al carrito</button>
+  </div>
+</article>

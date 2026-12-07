@@ -15,6 +15,18 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
       },
       {
+        path: 'app/map',
+        title: 'Pedido con ubicación | QR Project',
+        loadComponent: () =>
+          import('./features/order-demo/order-demo-page').then((m) => m.OrderDemoPage),
+      },
+      {
+        path: 'app/productos',
+        title: 'Productos | QR Project',
+        loadComponent: () =>
+          import('./features/products/products-page').then((m) => m.ProductsPage),
+      },
+      {
         path: '**',
         title: 'No encontrado | QR Project',
         loadComponent: () =>

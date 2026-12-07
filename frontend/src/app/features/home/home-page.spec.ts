@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { apiErrorInterceptor } from '../../core/http/api-error.interceptor';
 import { HomePage } from './home-page';
@@ -14,6 +15,7 @@ describe('HomePage', () => {
       providers: [
         provideHttpClient(withInterceptors([apiErrorInterceptor])),
         provideHttpClientTesting(),
+        provideRouter([]),
       ],
     });
     httpTesting = TestBed.inject(HttpTestingController);
