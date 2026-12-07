@@ -11,6 +11,15 @@ Aplicación web full-stack: **Angular 22** (frontend) + **Node.js 24 / Express 5
 
 ---
 
+## Funcionalidades
+
+| Ruta             | Funcionalidad                                                                                                                                                             | Documentación                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `/app/map`       | **Ubicación de entrega** en el pedido por WhatsApp: mapa, "usar mi ubicación", limpiar, dirección por geocodificación inversa y enlace de Google Maps adjuntos al mensaje | [docs/ubicacion-entrega.md](docs/ubicacion-entrega.md) |
+| `/app/productos` | Próximamente                                                                                                                                                              | —                                                      |
+
+---
+
 ## Inicio rápido (recomendado: Docker)
 
 **Requisitos:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) (o Docker Engine + Compose v2.22+) y Git. No necesitas Node instalado.
