@@ -13,10 +13,10 @@ Aplicación web full-stack: **Angular 22** (frontend) + **Node.js 24 / Express 5
 
 ## Funcionalidades
 
-| Ruta             | Funcionalidad                                                                                                                                                                        | Documentación                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| `/app/map`       | **Ubicación de entrega** en el pedido por WhatsApp: mapa, "usar mi ubicación", limpiar, dirección por geocodificación inversa y enlace de Google Maps adjuntos al mensaje            | [docs/ubicacion-entrega.md](docs/ubicacion-entrega.md) |
-| `/app/productos` | **Productos con lector QR / código de barras**: listado con búsqueda, alta escaneando con la cámara (o una foto), generación de códigos, edición y eliminación. Base de datos SQLite | [docs/productos.md](docs/productos.md)                 |
+| Ruta             | Funcionalidad                                                                                                                                                                                                       | Documentación                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `/app/map`       | **Ubicación de entrega** en el pedido por WhatsApp: mapa, "usar mi ubicación", limpiar, dirección por geocodificación inversa y enlace de Google Maps adjuntos al mensaje                                           | [docs/ubicacion-entrega.md](docs/ubicacion-entrega.md) |
+| `/app/productos` | **Productos con lector QR / código de barras**: listado con búsqueda y CRUD; al agregar se escanea el código: si ya existe muestra su detalle, si no abre el formulario con el código cargado. Base de datos SQLite | [docs/productos.md](docs/productos.md)                 |
 
 ---
 
