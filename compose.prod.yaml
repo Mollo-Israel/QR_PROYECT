@@ -1,0 +1,49 @@
+# Entorno de PRODUCCION (o pruebas de la build final en local).
+#   docker compose -f compose.prod.yaml up --build -d
+# App: http://localhost:${APP_PORT:-8080}  (nginx sirve Angular y redirige /api al backend)
+# El backend NO se publica al host: solo es accesible a traves de nginx.
+
+name: qr-project-prod
+
+services:
+  backend:
+    build:
+      context: ./backend
+      target: production
+    image: qr-project/backend:${APP_VERSION:-latest}
+    init: true
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      LOG_LEVEL: ${PROD_LOG_LEVEL:-info}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      # Delante de la API esta nginx (1 proxy de confianza).
+      TRUST_PROXY: 1
+    expose:
+      - '3000'
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    build:
+      context: ./frontend
+      target: production
+    image: qr-project/frontend:${APP_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://backend:3000
+    ports:
+      - '${APP_PORT:-8080}:8080'
+    depends_on:
+      backend:
+        condition: service_healthy
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

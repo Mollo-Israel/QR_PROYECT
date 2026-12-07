@@ -1,0 +1,75 @@
+# Entorno de DESARROLLO con recarga en caliente.
+#   docker compose up --build --watch
+# Frontend: http://localhost:${FRONTEND_PORT:-4200}  |  API: http://localhost:${BACKEND_PORT:-3000}/api/v1
+# Los puertos del host se cambian en el archivo .env de la raiz (ver .env.example).
+
+name: qr-project
+
+services:
+  backend:
+    build:
+      context: ./backend
+      target: development
+    init: true
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      LOG_LEVEL: ${DEV_LOG_LEVEL:-debug}
+      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-4200}
+      # Delante de la API esta el proxy del dev-server de Angular.
+      TRUST_PROXY: 1
+    ports:
+      - '${BACKEND_PORT:-3000}:3000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+    develop:
+      watch:
+        - action: sync
+          path: ./backend/src
+          target: /app/src
+        - action: rebuild
+          path: ./backend/package.json
+        - action: rebuild
+          path: ./backend/package-lock.json
+        - action: sync+restart
+          path: ./backend/tsconfig.json
+          target: /app/tsconfig.json
+
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+    init: true
+    environment:
+      API_PROXY_TARGET: http://backend:3000
+    ports:
+      - '${FRONTEND_PORT:-4200}:4200'
+    depends_on:
+      backend:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/public
+          target: /app/public
+        - action: rebuild
+          path: ./frontend/package.json
+        - action: rebuild
+          path: ./frontend/package-lock.json
+        - action: sync+restart
+          path: ./frontend/angular.json
+          target: /app/angular.json
+        - action: sync+restart
+          path: ./frontend/proxy.conf.mjs
+          target: /app/proxy.conf.mjs
