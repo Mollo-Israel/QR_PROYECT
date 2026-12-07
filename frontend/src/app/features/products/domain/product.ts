@@ -87,14 +87,15 @@ function isValidGtin(code: string): boolean {
 }
 
 /**
- * Forma canonica de un codigo leido: un UPC-A (12 digitos) se guarda como su EAN-13
- * equivalente (con 0 delante), que es como lo entregan los lectores. Asi el mismo producto
- * coincide siempre, se escanee o se escriba.
+ * Forma canonica de un codigo: tal como esta impreso en la etiqueta. Los lectores entregan
+ * un UPC-A (12 digitos) como EAN-13 con un 0 delante; ese 0 no esta impreso, asi que se
+ * quita y se guarda como UPC-A. Asi el mismo producto coincide siempre, se escanee o se
+ * escriba, y el numero guardado es el mismo que ve la persona.
  */
 export function normalizeCapture(capture: CodeCapture): CodeCapture {
   const code = capture.code.trim();
-  if (capture.codeType === 'UPC_A' && /^\d{12}$/.test(code)) {
-    return { ...capture, code: `0${code}`, codeType: 'EAN_13' };
+  if (capture.codeType === 'EAN_13' && /^0\d{12}$/.test(code)) {
+    return { ...capture, code: code.slice(1), codeType: 'UPC_A' };
   }
   return { ...capture, code };
 }

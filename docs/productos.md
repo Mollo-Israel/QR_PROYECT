@@ -28,14 +28,21 @@ Cada producto guarda el **código** (texto plano), su **tipo** (formato) y su **
 **Formatos que se pueden escanear:** QR, EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF y Codabar.
 El backend valida cada formato; por ejemplo, rechaza un EAN-13 con el dígito verificador incorrecto.
 
-> Un **UPC-A** (12 dígitos, productos de EE. UU.) se guarda como su equivalente **EAN-13** con un `0`
-> delante (`051111407592` → `0051111407592`), que es el estándar GTIN-13 y lo que entregan los
-> lectores de caja. Así el mismo producto se reconoce igual si se escanea o si se escribe a mano.
+> Los códigos se guardan **tal como están impresos**. Un **UPC-A** (12 dígitos, productos de EE. UU.)
+> lo entrega el lector como EAN-13 con un `0` delante (`0051111407592`); ese `0` no está en la
+> etiqueta, así que se quita y se guarda `051111407592` como UPC-A. Así el mismo producto se reconoce
+> igual si se escanea o si se escribe a mano (con o sin ese `0`).
 >
 > Escrito a mano: 8, 12 o 13 dígitos se validan como EAN/UPC (con su dígito de control); cualquier
 > otro texto se registra como QR.
 
 ## Cómo funciona el lector
+
+- **Solo lee lo que está dentro del recuadro blanco**, así un código vecino (otro producto en la
+  misma caja u hoja) no se confunde con el que se apunta.
+- Si hay **más de un código dentro del recuadro** no acepta ninguno y pide acercar la cámara.
+- Exige **leer el mismo código 3 veces seguidas** (menos de medio segundo) antes de darlo por bueno,
+  para descartar lecturas falsas. Con una foto subida, la foto debe tener un solo código.
 
 - Usa **ZXing** (el motor de lectura de códigos más usado, compilado a WebAssembly) con la API
   estándar `BarcodeDetector`. Funciona igual en Chrome, Safari y Firefox, en el celular y en la PC.
