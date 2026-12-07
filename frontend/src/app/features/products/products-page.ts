@@ -4,19 +4,34 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 
 import { ModalDialog } from '../../shared/ui/modal-dialog/modal-dialog';
 import { type ProductList, ProductsApi } from './data-access/products-api';
-import { CODE_SOURCE_LABELS, CODE_TYPE_LABELS, type Product } from './domain/product';
+import {
+  CODE_SOURCE_LABELS,
+  CODE_TYPE_LABELS,
+  type CodeCapture,
+  type Product,
+} from './domain/product';
 import { toProductSaveError } from './domain/product-errors';
 import { CodeSymbol } from './ui/code-symbol/code-symbol';
+import { ProductDetail } from './ui/product-detail/product-detail';
 import { ProductForm } from './ui/product-form/product-form';
+import { ProductLookup } from './ui/product-lookup/product-lookup';
 
-/** Modal abierto: alta, edicion o confirmacion de borrado. */
+/**
+ * Modal abierto. Flujo de alta:
+ *   scan -> (codigo registrado)    -> detail (alreadyRegistered)
+ *        -> (codigo no registrado) -> create (formulario con el codigo cargado)
+ */
 type Dialog =
-  { kind: 'create' } | { kind: 'edit'; product: Product } | { kind: 'delete'; product: Product };
+  | { kind: 'scan' }
+  | { kind: 'detail'; product: Product; alreadyRegistered: boolean }
+  | { kind: 'create'; capture: CodeCapture }
+  | { kind: 'edit'; product: Product }
+  | { kind: 'delete'; product: Product };
 
-/** /app/productos: listado con busqueda y CRUD; el alta se hace escaneando QR o barras. */
+/** /app/productos: listado con busqueda y CRUD; el alta empieza escaneando el codigo. */
 @Component({
   selector: 'app-products-page',
-  imports: [DatePipe, ModalDialog, ProductForm, CodeSymbol],
+  imports: [DatePipe, ModalDialog, ProductForm, ProductDetail, ProductLookup, CodeSymbol],
   templateUrl: './products-page.html',
   styleUrl: './products-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,10 +48,12 @@ export class ProductsPage {
   );
 
   protected readonly dialog = signal<Dialog | null>(null);
-  protected readonly formProduct = computed(() => {
-    const dialog = this.dialog();
-    return dialog?.kind === 'edit' ? dialog.product : null;
-  });
+  /** Datos de cada modal (null si ese modal no esta abierto). */
+  protected readonly detail = computed(() => this.#dialogOf('detail'));
+  protected readonly creating = computed(() => this.#dialogOf('create'));
+  protected readonly editing = computed(() => this.#dialogOf('edit'));
+  protected readonly removing = computed(() => this.#dialogOf('delete'));
+
   protected readonly deleting = signal(false);
   protected readonly deleteError = signal<string | null>(null);
   protected readonly notice = signal<string | null>(null);
@@ -48,20 +65,10 @@ export class ProductsPage {
     this.search.set((event.target as HTMLInputElement).value);
   }
 
-  protected openCreate(): void {
-    this.notice.set(null);
-    this.dialog.set({ kind: 'create' });
-  }
-
-  protected openEdit(product: Product): void {
-    this.notice.set(null);
-    this.dialog.set({ kind: 'edit', product });
-  }
-
-  protected openDelete(product: Product): void {
+  protected open(dialog: Dialog): void {
     this.notice.set(null);
     this.deleteError.set(null);
-    this.dialog.set({ kind: 'delete', product });
+    this.dialog.set(dialog);
   }
 
   protected closeDialog(): void {
@@ -71,7 +78,7 @@ export class ProductsPage {
   protected onSaved(product: Product): void {
     const created = this.dialog()?.kind === 'create';
     this.dialog.set(null);
-    this.notice.set(`Producto «${product.name}» ${created ? 'creado' : 'actualizado'}.`);
+    this.notice.set(`Producto «${product.name}» ${created ? 'registrado' : 'actualizado'}.`);
     this.products.reload();
   }
 
@@ -88,5 +95,10 @@ export class ProductsPage {
     } finally {
       this.deleting.set(false);
     }
+  }
+
+  #dialogOf<K extends Dialog['kind']>(kind: K): Extract<Dialog, { kind: K }> | null {
+    const dialog = this.dialog();
+    return dialog?.kind === kind ? (dialog as Extract<Dialog, { kind: K }>) : null;
   }
 }

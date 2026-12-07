@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
   type OnInit,
@@ -18,28 +19,23 @@ import {
 } from '@angular/forms';
 import { map } from 'rxjs';
 
-import { ModalDialog } from '../../../../shared/ui/modal-dialog/modal-dialog';
 import { ProductsApi } from '../../data-access/products-api';
 import {
   CODE_SOURCE_LABELS,
   CODE_TYPE_LABELS,
-  type CodeSource,
-  type CodeType,
-  GENERATED_CODE_TYPE,
-  inferBarcodeType,
+  type CodeCapture,
   type Product,
   PRODUCT_LIMITS,
-  type RegisterKind,
-  registerKindOf,
 } from '../../domain/product';
-import { type ProductField, toProductSaveError } from '../../domain/product-errors';
-import { CodeScanner, type ScanResult } from '../code-scanner/code-scanner';
+import { toProductSaveError } from '../../domain/product-errors';
 import { CodeSymbol } from '../code-symbol/code-symbol';
+
+type FormField = 'name' | 'quantity';
 
 const notBlank = (control: AbstractControl<string>): ValidationErrors | null =>
   control.value.trim() ? null : { required: true };
 
-const CLIENT_MESSAGES: Record<ProductField, Record<string, string>> = {
+const CLIENT_MESSAGES: Record<FormField, Record<string, string>> = {
   name: {
     required: 'El nombre es obligatorio',
     maxlength: `Máximo ${String(PRODUCT_LIMITS.nameMaxLength)} caracteres`,
@@ -50,22 +46,29 @@ const CLIENT_MESSAGES: Record<ProductField, Record<string, string>> = {
     max: `La cantidad máxima es ${String(PRODUCT_LIMITS.maxQuantity)}`,
     pattern: 'La cantidad debe ser un número entero',
   },
-  code: { required: 'Escanea, genera o escribe el código del producto' },
 };
 
-/** Formulario de alta/edicion. El codigo se escanea, se genera o se escribe a mano. */
+/**
+ * Formulario de producto. El codigo NO se escribe aqui: llega ya leido (alta) o es el del
+ * producto (edicion). La persona completa el nombre y la cantidad.
+ */
 @Component({
   selector: 'app-product-form',
-  imports: [ReactiveFormsModule, CodeScanner, CodeSymbol, ModalDialog],
+  imports: [ReactiveFormsModule, CodeSymbol],
   templateUrl: './product-form.html',
   styleUrl: './product-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductForm implements OnInit {
-  /** Producto a editar; null para crear uno nuevo. */
+  /** Edicion: el producto existente. */
   readonly product = input<Product | null>(null);
+  /** Alta: el codigo escaneado (o escrito) que no esta registrado. */
+  readonly capture = input<CodeCapture | null>(null);
+
   readonly saved = output<Product>();
   readonly cancelled = output();
+  /** Alta: volver al escaner para leer otro codigo. */
+  readonly rescan = output();
 
   readonly #api = inject(ProductsApi);
 
@@ -82,20 +85,16 @@ export class ProductForm implements OnInit {
         Validators.pattern(/^\d+$/),
       ],
     }),
-    code: new FormControl('', { nonNullable: true, validators: [notBlank] }),
   });
 
-  protected readonly kind = signal<RegisterKind>('QR');
-  protected readonly codeType = signal<CodeType>('QR_CODE');
-  protected readonly codeSource = signal<CodeSource>('MANUAL');
+  /** Codigo con el que se guarda: el del producto o el leido. */
+  protected readonly code = computed<CodeCapture>(() => {
+    const product = this.product();
+    return product ?? this.capture() ?? { code: '', codeType: 'QR_CODE', codeSource: 'MANUAL' };
+  });
 
-  protected readonly scannerOpen = signal(false);
-  protected readonly generating = signal(false);
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
-  /** Producto que ya usa el codigo actual (aviso inmediato al escanear o al guardar). */
-  protected readonly codeOwner = signal<{ id: number; name: string } | null>(null);
-
   protected readonly preview = toSignal(
     this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
     { initialValue: this.form.getRawValue() },
@@ -107,22 +106,7 @@ export class ProductForm implements OnInit {
 
   ngOnInit(): void {
     const product = this.product();
-    if (!product) return;
-    this.form.setValue({ name: product.name, quantity: product.quantity, code: product.code });
-    this.kind.set(registerKindOf(product.codeType));
-    this.codeType.set(product.codeType);
-    this.codeSource.set(product.codeSource);
-  }
-
-  protected setKind(kind: RegisterKind): void {
-    if (kind === this.kind()) return;
-    this.kind.set(kind);
-    // Un codigo escaneado o generado pertenece a su tipo: al cambiar de tipo se descarta.
-    if (this.codeSource() === 'MANUAL') {
-      this.#applyManualCodeType();
-    } else {
-      this.#setCode('', 'MANUAL', kind === 'QR' ? 'QR_CODE' : 'EAN_13');
-    }
+    if (product) this.form.setValue({ name: product.name, quantity: product.quantity });
   }
 
   protected changeQuantity(delta: number): void {
@@ -132,45 +116,14 @@ export class ProductForm implements OnInit {
     this.form.controls.quantity.markAsTouched();
   }
 
-  protected onCodeTyped(): void {
-    this.codeSource.set('MANUAL');
-    this.codeOwner.set(null);
-    this.#applyManualCodeType();
-  }
-
-  protected onScanned(result: ScanResult): void {
-    this.scannerOpen.set(false);
-    this.kind.set(registerKindOf(result.codeType));
-    this.#setCode(result.code, 'SCANNED', result.codeType);
-    void this.#checkCodeOwner(result.code);
-  }
-
-  protected async generate(): Promise<void> {
-    this.generating.set(true);
-    this.formError.set(null);
-    try {
-      const { code, codeType } = await this.#api.generateCode(GENERATED_CODE_TYPE[this.kind()]);
-      this.#setCode(code, 'GENERATED', codeType);
-    } catch (error) {
-      this.formError.set(toProductSaveError(error).message);
-    } finally {
-      this.generating.set(false);
-    }
-  }
-
   protected async submit(): Promise<void> {
     this.form.markAllAsTouched();
     this.formError.set(null);
     if (this.form.invalid || this.saving()) return;
 
-    const { name, quantity, code } = this.form.getRawValue();
-    const input = {
-      name: name.trim(),
-      quantity: Number(quantity),
-      code: code.trim(),
-      codeType: this.codeType(),
-      codeSource: this.codeSource(),
-    };
+    const { name, quantity } = this.form.getRawValue();
+    const { code, codeType, codeSource } = this.code();
+    const input = { name: name.trim(), quantity: Number(quantity), code, codeType, codeSource };
 
     this.saving.set(true);
     try {
@@ -180,48 +133,25 @@ export class ProductForm implements OnInit {
       );
     } catch (error) {
       const { fields, existingProduct, message } = toProductSaveError(error);
-      for (const [field, fieldMessage] of Object.entries(fields)) {
-        this.form.controls[field as ProductField].setErrors({ server: fieldMessage });
-      }
-      this.codeOwner.set(existingProduct);
-      this.formError.set(message);
+      if (fields.name) this.form.controls.name.setErrors({ server: fields.name });
+      if (fields.quantity) this.form.controls.quantity.setErrors({ server: fields.quantity });
+      // El codigo no se edita aqui: sus errores se muestran como mensaje general.
+      this.formError.set(
+        existingProduct
+          ? `Este código ya está registrado en «${existingProduct.name}».`
+          : (fields.code ?? message),
+      );
     } finally {
       this.saving.set(false);
     }
   }
 
   /** Mensaje de error visible de un campo (solo despues de tocarlo). */
-  protected errorOf(field: ProductField): string | null {
+  protected errorOf(field: FormField): string | null {
     const control = this.form.controls[field];
     if (!control.errors || !control.touched) return null;
     const [key, value] = Object.entries(control.errors)[0] ?? [];
     if (key === 'server') return String(value);
     return (key && CLIENT_MESSAGES[field][key]) ?? 'Valor inválido';
-  }
-
-  #setCode(code: string, source: CodeSource, codeType: CodeType): void {
-    this.form.controls.code.setValue(code);
-    this.form.controls.code.markAsTouched();
-    this.codeSource.set(source);
-    this.codeType.set(codeType);
-    this.codeOwner.set(null);
-  }
-
-  #applyManualCodeType(): void {
-    const code = this.form.controls.code.value.trim();
-    this.codeType.set(this.kind() === 'QR' ? 'QR_CODE' : inferBarcodeType(code));
-  }
-
-  async #checkCodeOwner(code: string): Promise<void> {
-    try {
-      const owner = await this.#api.findByCode(code);
-      const isSelf = owner?.id === this.product()?.id;
-      // Ignora la respuesta si el codigo cambio mientras se consultaba.
-      if (owner && !isSelf && this.form.controls.code.value === code) {
-        this.codeOwner.set({ id: owner.id, name: owner.name });
-      }
-    } catch {
-      // Solo es un aviso anticipado: al guardar, el backend vuelve a validar.
-    }
   }
 }

@@ -3,11 +3,13 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { API_BASE_URL } from '../../../core/config/api.config';
-import type { CodeType, Product, ProductInput } from '../domain/product';
+import type { Product, ProductInput } from '../domain/product';
 
 export interface ProductList {
   items: Product[];
 }
+
+type LookupResponse = { found: true; product: Product } | { found: false };
 
 /** Cliente HTTP de /api/v1/products. Los errores llegan como ApiError (interceptor). */
 @Injectable({ providedIn: 'root' })
@@ -33,20 +35,11 @@ export class ProductsApi {
     return firstValueFrom(this.#http.delete<void>(`${this.#url}/${String(id)}`));
   }
 
-  /** Producto que ya tiene exactamente este codigo (para avisar apenas se escanea). */
-  async findByCode(code: string): Promise<Product | undefined> {
-    const { items } = await firstValueFrom(
-      this.#http.get<ProductList>(this.#url, { params: { search: code } }),
+  /** Busca el producto con exactamente este codigo; null si no esta registrado. */
+  async lookup(code: string): Promise<Product | null> {
+    const result = await firstValueFrom(
+      this.#http.get<LookupResponse>(`${this.#url}/lookup`, { params: { code } }),
     );
-    return items.find((product) => product.code === code);
-  }
-
-  /** Pide al backend un codigo nuevo que no este en uso. */
-  generateCode(type: CodeType): Promise<{ code: string; codeType: CodeType }> {
-    return firstValueFrom(
-      this.#http.get<{ code: string; codeType: CodeType }>(`${this.#url}/codes/generate`, {
-        params: { type },
-      }),
-    );
+    return result.found ? result.product : null;
   }
 }

@@ -2,9 +2,11 @@
   <header class="products__header">
     <div>
       <h1 class="products__title">Productos</h1>
-      <p class="products__subtitle">Registra productos escaneando su código QR o de barras.</p>
+      <p class="products__subtitle">Agrega productos escaneando su código QR o de barras.</p>
     </div>
-    <button type="button" class="btn btn--primary" (click)="openCreate()">+ Nuevo producto</button>
+    <button type="button" class="btn btn--primary" (click)="open({ kind: 'scan' })">
+      + Agregar producto
+    </button>
   </header>
 
   <div class="products__toolbar">
@@ -38,8 +40,8 @@
         <p>No hay productos que coincidan con «{{ search().trim() }}».</p>
       } @else {
         <p>Todavía no hay productos registrados.</p>
-        <button type="button" class="btn btn--primary" (click)="openCreate()">
-          Registrar el primero
+        <button type="button" class="btn btn--primary" (click)="open({ kind: 'scan' })">
+          Escanear el primero
         </button>
       }
     </div>
@@ -73,7 +75,16 @@
                   </div>
                 </div>
               </td>
-              <td data-label="Nombre" class="table__name">{{ product.name }}</td>
+              <td data-label="Nombre" class="table__name">
+                <button
+                  type="button"
+                  class="link-button"
+                  [attr.aria-label]="'Ver detalle de ' + product.name"
+                  (click)="open({ kind: 'detail', product, alreadyRegistered: false })"
+                >
+                  {{ product.name }}
+                </button>
+              </td>
               <td data-label="Cantidad" class="table__num">{{ product.quantity }}</td>
               <td data-label="Registro">{{ codeSourceLabels[product.codeSource] }}</td>
               <td data-label="Actualizado">
@@ -86,7 +97,7 @@
                   type="button"
                   class="btn--outline"
                   [attr.aria-label]="'Editar ' + product.name"
-                  (click)="openEdit(product)"
+                  (click)="open({ kind: 'edit', product })"
                 >
                   Editar
                 </button>
@@ -94,7 +105,7 @@
                   type="button"
                   class="btn btn--danger"
                   [attr.aria-label]="'Eliminar ' + product.name"
-                  (click)="openDelete(product)"
+                  (click)="open({ kind: 'delete', product })"
                 >
                   Eliminar
                 </button>
@@ -108,45 +119,99 @@
 </section>
 
 <app-modal-dialog
-  size="lg"
-  [heading]="dialog()?.kind === 'edit' ? 'Editar producto' : 'Nuevo producto'"
-  [open]="dialog()?.kind === 'create' || dialog()?.kind === 'edit'"
+  heading="Escanear código"
+  [open]="dialog()?.kind === 'scan'"
   (closed)="closeDialog()"
 >
-  @if (dialog()?.kind === 'create' || dialog()?.kind === 'edit') {
+  @if (dialog()?.kind === 'scan') {
+    <app-product-lookup
+      (found)="open({ kind: 'detail', product: $event, alreadyRegistered: true })"
+      (notFound)="open({ kind: 'create', capture: $event })"
+    />
+  }
+</app-modal-dialog>
+
+<app-modal-dialog
+  size="lg"
+  [heading]="detail()?.alreadyRegistered ? 'Producto ya registrado' : 'Detalle del producto'"
+  [open]="!!detail()"
+  (closed)="closeDialog()"
+>
+  @if (detail(); as current) {
+    <app-product-detail
+      [product]="current.product"
+      [alreadyRegistered]="current.alreadyRegistered"
+    />
+  }
+  @if (detail(); as current) {
+    <div modalFooter>
+      @if (current.alreadyRegistered) {
+        <button type="button" class="btn--outline" (click)="open({ kind: 'scan' })">
+          Escanear otro
+        </button>
+      }
+      <button
+        type="button"
+        class="btn btn--danger"
+        (click)="open({ kind: 'delete', product: current.product })"
+      >
+        Eliminar
+      </button>
+      <button
+        type="button"
+        class="btn btn--primary"
+        (click)="open({ kind: 'edit', product: current.product })"
+      >
+        Editar
+      </button>
+    </div>
+  }
+</app-modal-dialog>
+
+<app-modal-dialog
+  size="lg"
+  [heading]="editing() ? 'Editar producto' : 'Nuevo producto'"
+  [open]="!!creating() || !!editing()"
+  (closed)="closeDialog()"
+>
+  @if (creating(); as current) {
     <app-product-form
-      [product]="formProduct()"
+      [capture]="current.capture"
+      (saved)="onSaved($event)"
+      (cancelled)="closeDialog()"
+      (rescan)="open({ kind: 'scan' })"
+    />
+  }
+  @if (editing(); as current) {
+    <app-product-form
+      [product]="current.product"
       (saved)="onSaved($event)"
       (cancelled)="closeDialog()"
     />
   }
 </app-modal-dialog>
 
-<app-modal-dialog
-  heading="Eliminar producto"
-  [open]="dialog()?.kind === 'delete'"
-  (closed)="closeDialog()"
->
-  @if (dialog(); as current) {
-    @if (current.kind === 'delete') {
-      <p>
-        ¿Eliminar <strong>{{ current.product.name }}</strong> (código
-        <code>{{ current.product.code }}</code>)? Esta acción no se puede deshacer.
-      </p>
-      @if (deleteError(); as message) {
-        <p class="alert alert--warning" role="alert">{{ message }}</p>
-      }
-      <div modalFooter>
-        <button type="button" [disabled]="deleting()" (click)="closeDialog()">Cancelar</button>
-        <button
-          type="button"
-          class="btn btn--danger"
-          [disabled]="deleting()"
-          (click)="confirmDelete(current.product)"
-        >
-          {{ deleting() ? 'Eliminando…' : 'Eliminar' }}
-        </button>
-      </div>
+<app-modal-dialog heading="Eliminar producto" [open]="!!removing()" (closed)="closeDialog()">
+  @if (removing(); as current) {
+    <p>
+      ¿Eliminar <strong>{{ current.product.name }}</strong> (código
+      <code>{{ current.product.code }}</code>)? Esta acción no se puede deshacer.
+    </p>
+    @if (deleteError(); as message) {
+      <p class="alert alert--warning" role="alert">{{ message }}</p>
     }
+  }
+  @if (removing(); as current) {
+    <div modalFooter>
+      <button type="button" [disabled]="deleting()" (click)="closeDialog()">Cancelar</button>
+      <button
+        type="button"
+        class="btn btn--danger"
+        [disabled]="deleting()"
+        (click)="confirmDelete(current.product)"
+      >
+        {{ deleting() ? 'Eliminando…' : 'Eliminar' }}
+      </button>
+    </div>
   }
 </app-modal-dialog>

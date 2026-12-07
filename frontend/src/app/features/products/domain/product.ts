@@ -16,15 +16,6 @@ export type CodeType = (typeof CODE_TYPES)[number];
 /** Como se obtuvo el codigo: leido con la camara, generado por el sistema o escrito a mano. */
 export type CodeSource = 'SCANNED' | 'GENERATED' | 'MANUAL';
 
-/** Tipo de registro que elige el usuario. */
-export type RegisterKind = 'QR' | 'BARCODE';
-
-/** Tipos que el backend sabe generar: uno por tipo de registro. */
-export const GENERATED_CODE_TYPE: Record<RegisterKind, CodeType> = {
-  QR: 'QR_CODE',
-  BARCODE: 'EAN_13',
-};
-
 export interface Product {
   id: number;
   name: string;
@@ -56,10 +47,6 @@ export const CODE_SOURCE_LABELS: Record<CodeSource, string> = {
   MANUAL: 'Manual',
 };
 
-export function registerKindOf(codeType: CodeType): RegisterKind {
-  return codeType === 'QR_CODE' ? 'QR' : 'BARCODE';
-}
-
 /** Formatos del lector (BarcodeDetector) que acepta el sistema. */
 const DETECTOR_FORMATS: Record<string, CodeType> = {
   qr_code: 'QR_CODE',
@@ -80,12 +67,63 @@ export function codeTypeFromDetectorFormat(format: string): CodeType | null {
   return DETECTOR_FORMATS[format] ?? null;
 }
 
-/** Tipo de barras mas probable para un codigo escrito a mano. */
-export function inferBarcodeType(code: string): CodeType {
-  if (/^\d{13}$/.test(code)) return 'EAN_13';
-  if (/^\d{12}$/.test(code)) return 'UPC_A';
-  if (/^\d{8}$/.test(code)) return 'EAN_8';
-  return 'CODE_128';
+/** Codigo leido o escrito, listo para buscarlo y guardarlo. */
+export interface CodeCapture {
+  code: string;
+  codeType: CodeType;
+  codeSource: CodeSource;
+}
+
+/** Digito verificador GS1 (EAN-8, EAN-13, UPC-A) para el cuerpo SIN el digito final. */
+function gtinCheckDigit(body: string): number {
+  const sum = Array.from(body)
+    .reverse()
+    .reduce((acc, digit, index) => acc + Number(digit) * (index % 2 === 0 ? 3 : 1), 0);
+  return (10 - (sum % 10)) % 10;
+}
+
+function isValidGtin(code: string): boolean {
+  return gtinCheckDigit(code.slice(0, -1)) === Number(code.at(-1));
+}
+
+/**
+ * Forma canonica de un codigo leido: un UPC-A (12 digitos) se guarda como su EAN-13
+ * equivalente (con 0 delante), que es como lo entregan los lectores. Asi el mismo producto
+ * coincide siempre, se escanee o se escriba.
+ */
+export function normalizeCapture(capture: CodeCapture): CodeCapture {
+  const code = capture.code.trim();
+  if (capture.codeType === 'UPC_A' && /^\d{12}$/.test(code)) {
+    return { ...capture, code: `0${code}`, codeType: 'EAN_13' };
+  }
+  return { ...capture, code };
+}
+
+export type ManualCodeResult = { ok: true; capture: CodeCapture } | { ok: false; error: string };
+
+/**
+ * Interpreta un codigo escrito a mano (el numero impreso bajo las barras o el texto de un QR).
+ * 8, 12 o 13 digitos se tratan como EAN/UPC y se verifica su digito de control.
+ */
+export function parseManualCode(raw: string): ManualCodeResult {
+  const code = raw.trim();
+  if (!code) return { ok: false, error: 'Escribe el código' };
+  if (code.length > 255) return { ok: false, error: 'Máximo 255 caracteres' };
+
+  if (/^(\d{8}|\d{12}|\d{13})$/.test(code)) {
+    if (!isValidGtin(code)) {
+      return {
+        ok: false,
+        error: 'El número no es válido: revisa los dígitos (el último es de control)',
+      };
+    }
+    const codeType: CodeType =
+      code.length === 8 ? 'EAN_8' : code.length === 12 ? 'UPC_A' : 'EAN_13';
+    return { ok: true, capture: normalizeCapture({ code, codeType, codeSource: 'MANUAL' }) };
+  }
+  // Texto libre: se representa como QR (admite cualquier caracter imprimible).
+  if (/\p{Cc}/u.test(code)) return { ok: false, error: 'El código tiene caracteres no válidos' };
+  return { ok: true, capture: { code, codeType: 'QR_CODE', codeSource: 'MANUAL' } };
 }
 
 /** Limites compartidos con el backend. */

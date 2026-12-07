@@ -1,39 +1,20 @@
 <form class="product-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <div class="product-form__layout">
     <div class="product-form__fields">
-      <fieldset class="kind">
-        <legend class="field__label">Tipo de registro</legend>
-        <label class="kind__option" [class.kind__option--active]="kind() === 'QR'">
-          <input
-            type="radio"
-            name="kind"
-            class="visually-hidden"
-            [checked]="kind() === 'QR'"
-            (change)="setKind('QR')"
-          />
-          <svg viewBox="0 0 24 24" class="kind__icon" aria-hidden="true">
-            <path
-              d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm3 3h2v2h-2zm2-3h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3z"
-            />
-          </svg>
-          Código QR
-        </label>
-        <label class="kind__option" [class.kind__option--active]="kind() === 'BARCODE'">
-          <input
-            type="radio"
-            name="kind"
-            class="visually-hidden"
-            [checked]="kind() === 'BARCODE'"
-            (change)="setKind('BARCODE')"
-          />
-          <svg viewBox="0 0 24 24" class="kind__icon" aria-hidden="true">
-            <path
-              d="M2 4h2v16H2zm3 0h1v16H5zm2 0h3v16H7zm4 0h1v16h-1zm3 0h2v16h-2zm3 0h1v16h-1zm2 0h3v16h-3z"
-            />
-          </svg>
-          Código de barras
-        </label>
-      </fieldset>
+      <div class="field">
+        <span class="field__label" id="product-code-label">Código</span>
+        <div class="code-box" aria-labelledby="product-code-label">
+          <code class="code-box__value" data-testid="product-code">{{ code().code }}</code>
+          <span class="chip">
+            {{ codeTypeLabels[code().codeType] }} · {{ codeSourceLabels[code().codeSource] }}
+          </span>
+          @if (!product()) {
+            <button type="button" class="link-button code-box__rescan" (click)="rescan.emit()">
+              Escanear otro
+            </button>
+          }
+        </div>
+      </div>
 
       <div class="field">
         <label class="field__label" for="product-name">Nombre</label>
@@ -68,60 +49,11 @@
         </div>
         <span id="product-quantity-error" class="field__error">{{ errorOf('quantity') }}</span>
       </div>
-
-      <div class="field">
-        <label class="field__label" for="product-code">Código</label>
-        <div class="code-actions">
-          <button type="button" class="btn btn--primary" (click)="scannerOpen.set(true)">
-            Escanear código
-          </button>
-          <button
-            type="button"
-            class="btn btn--outline"
-            [disabled]="generating()"
-            (click)="generate()"
-          >
-            {{ generating() ? 'Generando…' : 'Generar código' }}
-          </button>
-        </div>
-        <input
-          id="product-code"
-          class="code-input"
-          formControlName="code"
-          autocomplete="off"
-          spellcheck="false"
-          [placeholder]="kind() === 'QR' ? 'Escanea o escribe el código' : 'Ej. 7790001234560'"
-          [attr.aria-invalid]="!!errorOf('code')"
-          aria-describedby="product-code-help product-code-error"
-          (input)="onCodeTyped()"
-        />
-        <span id="product-code-help" class="field__help">
-          @if (form.controls.code.value) {
-            {{ codeTypeLabels[codeType()] }} · {{ codeSourceLabels[codeSource()] }}
-          } @else if (kind() === 'QR') {
-            Se genera como QR-XXXXXXXXXX (10 caracteres alfanuméricos).
-          } @else {
-            Se genera como EAN-13 interno (prefijo 20 y dígito verificador).
-          }
-        </span>
-        <span id="product-code-error" class="field__error">{{ errorOf('code') }}</span>
-        @if (codeOwner(); as owner) {
-          @if (!errorOf('code')) {
-            <span class="field__help field__help--warning" role="alert">
-              Este código ya está registrado en «{{ owner.name }}».
-            </span>
-          }
-        }
-      </div>
     </div>
 
     <aside class="preview" aria-label="Vista previa del producto">
       <div class="preview__symbol">
-        @if (preview().code.trim(); as code) {
-          <app-code-symbol [code]="code" [codeType]="codeType()" />
-        } @else {
-          <span class="preview__empty">El código aparecerá aquí</span>
-        }
+        <app-code-symbol [code]="code().code" [codeType]="code().codeType" />
       </div>
       <dl class="preview__data">
         <dt>Nombre</dt>
@@ -129,7 +61,7 @@
         <dt>Cantidad</dt>
         <dd>{{ preview().quantity ?? '—' }}</dd>
         <dt>Código</dt>
-        <dd class="preview__code">{{ preview().code.trim() || '—' }}</dd>
+        <dd class="preview__code">{{ code().code }}</dd>
       </dl>
     </aside>
   </div>
@@ -144,18 +76,8 @@
       @if (saving()) {
         Guardando…
       } @else {
-        {{ product() ? 'Guardar cambios' : 'Crear producto' }}
+        {{ product() ? 'Guardar cambios' : 'Guardar producto' }}
       }
     </button>
   </div>
 </form>
-
-<app-modal-dialog
-  heading="Escanear código"
-  [open]="scannerOpen()"
-  (closed)="scannerOpen.set(false)"
->
-  @if (scannerOpen()) {
-    <app-code-scanner (detected)="onScanned($event)" />
-  }
-</app-modal-dialog>
