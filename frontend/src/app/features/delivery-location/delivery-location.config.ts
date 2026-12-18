@@ -14,10 +14,6 @@ export interface DeliveryLocationConfig {
   locateTimeoutMs: number;
   /** A partir de esta precision (m) se avisa que la ubicacion es aproximada. */
   approximateAccuracyM: number;
-  /** A partir de esta precision (m) NO se fija pin: solo se muestra la zona y el usuario marca el punto. */
-  coarseAccuracyM: number;
-  /** Longitud minima de la direccion escrita para considerarla valida. */
-  addressMinLength: number;
   tileUrl: string;
   tileAttribution: string;
   tileMaxZoom: number;
@@ -30,8 +26,6 @@ export const DEFAULT_DELIVERY_LOCATION_CONFIG: DeliveryLocationConfig = {
   desiredAccuracyM: 30,
   locateTimeoutMs: 12_000,
   approximateAccuracyM: 100,
-  coarseAccuracyM: 1000,
-  addressMinLength: 5,
   // Teselas de OpenStreetMap: gratis y sin API key (uso moderado, con atribucion obligatoria).
   tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   tileAttribution:

@@ -26,6 +26,15 @@ function fakeGeolocation(readings: GeolocationPosition[], errorCode?: number) {
 }
 
 describe('watchBestPosition', () => {
+  it('detiene el GPS inmediatamente al cancelar la búsqueda', async () => {
+    const { env, clearWatch } = fakeGeolocation([]);
+    const request = new AbortController();
+    const pending = watchBestPosition({ ...OPTIONS, signal: request.signal }, env);
+    request.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(clearWatch).toHaveBeenCalledWith(7);
+  });
+
   it('se detiene en cuanto alcanza la precision deseada', async () => {
     const { env, clearWatch } = fakeGeolocation([
       position(-17.36, -66.18, 50_000), // primera lectura por IP

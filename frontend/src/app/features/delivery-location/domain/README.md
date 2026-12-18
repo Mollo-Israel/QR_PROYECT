@@ -1,11 +1,6 @@
-# Dominio de "Ubicación de entrega" (portable)
+# Dominio del selector de ubicación
 
-Archivos **TypeScript puros, sin Angular ni dependencias**. Se pueden copiar tal cual (o transpilar
-a JavaScript) e integrarlos en cualquier sistema que ya arme el mensaje de pedido por WhatsApp.
+Estos módulos se pueden usar sin Angular.
 
-| Archivo               | Responsabilidad                                                        |
-| --------------------- | ---------------------------------------------------------------------- |
-| `geo.ts`              | Tipos de coordenadas y enlace de Google Maps (no requiere API key)     |
-| `geolocation.ts`      | Obtener la ubicación actual del navegador con errores tipados y claros |
-| `text.ts`             | Limpieza del texto escrito por el usuario                              |
-| `location-message.ts` | Bloque de ubicación para el mensaje y URL final de WhatsApp            |
+- `geo.ts` valida las coordenadas y construye la URL de Google Maps.
+- `geolocation.ts` obtiene la mejor lectura del navegador, interpreta los errores y admite cancelar la búsqueda con una señal `AbortSignal`.

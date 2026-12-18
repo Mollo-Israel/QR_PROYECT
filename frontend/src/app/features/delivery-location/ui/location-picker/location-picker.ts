@@ -1,18 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, OnInit, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, linkedSignal } from '@angular/core';
 
+import { formatCoordinates } from '../../domain/geo';
 import { LocationPickerStore } from '../../location-picker.store';
-import { buildGoogleMapsLink, formatCoordinates } from '../../domain/geo';
-import type { DeliveryLocation } from '../../domain/location-message';
 import { LocationMap } from '../location-map/location-map';
 
-/**
- * Selector de ubicacion de entrega (componente autonomo y reutilizable).
- *
- * - "Usar mi ubicación actual": GPS del dispositivo.
- * - Tocar el mapa / arrastrar el pin: ubicacion manual.
- * - "Limpiar": quita la ubicacion fijada.
- * - La direccion se completa sola (geocodificacion inversa) y el usuario puede corregirla.
- */
+type CopyStatus = 'idle' | 'copying' | 'copied' | 'manual';
+
 @Component({
   selector: 'app-location-picker',
   imports: [LocationMap],
@@ -21,35 +14,37 @@ import { LocationMap } from '../location-map/location-map';
   providers: [LocationPickerStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class LocationPicker implements OnInit {
-  /** Ubicacion confirmada previamente (para editarla). */
-  readonly initial = input<DeliveryLocation | null>(null);
-  readonly confirmed = output<DeliveryLocation>();
-  readonly cancelled = output();
-
+export class LocationPicker {
   protected readonly store = inject(LocationPickerStore);
   protected readonly formatCoordinates = formatCoordinates;
-  protected readonly buildGoogleMapsLink = buildGoogleMapsLink;
+  protected readonly copyStatus = linkedSignal<CopyStatus>(() => {
+    this.store.selection();
+    return 'idle';
+  });
 
-  protected formatDistance(meters: number): string {
-    return meters >= 1000 ? `${Math.round(meters / 1000)} km` : `${meters} m`;
-  }
+  protected async copyLink(field: HTMLInputElement): Promise<void> {
+    const selection = this.store.selection();
+    if (!selection || this.copyStatus() === 'copying') return;
 
-  ngOnInit(): void {
-    const initial = this.initial();
-    if (initial) this.store.restore(initial);
-  }
-
-  protected onAddressInput(event: Event): void {
-    this.store.addressText.set((event.target as HTMLTextAreaElement).value);
-  }
-
-  protected onReferenceInput(event: Event): void {
-    this.store.reference.set((event.target as HTMLInputElement).value);
-  }
-
-  protected confirm(): void {
-    const location = this.store.confirm();
-    if (location) this.confirmed.emit(location);
+    this.copyStatus.set('copying');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(this.store.link());
+      } else {
+        // En HTTP local algunos navegadores solo permiten copiar la selección activa.
+        field.focus();
+        field.select();
+        if (!document.execCommand?.('copy')) {
+          this.copyStatus.set('manual');
+          return;
+        }
+      }
+      if (this.store.selection() === selection) this.copyStatus.set('copied');
+    } catch {
+      if (this.store.selection() !== selection) return;
+      field.focus();
+      field.select();
+      this.copyStatus.set('manual');
+    }
   }
 }

@@ -3,7 +3,7 @@ export interface GeoPoint {
   lng: number;
 }
 
-/** 6 decimales ~ 11 cm: precision de sobra para una entrega. */
+/** Seis decimales representan unos 11 cm en el ecuador. */
 const COORD_DECIMALS = 6;
 
 export function isValidGeoPoint(point: GeoPoint): boolean {

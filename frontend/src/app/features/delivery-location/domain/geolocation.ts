@@ -58,6 +58,8 @@ export interface WatchPositionOptions {
   maxWaitMs: number;
   /** Se llama cada vez que llega una lectura mas precisa que la anterior. */
   onProgress?: (fix: GeoFix) => void;
+  /** Permite interrumpir la escucha al elegir otro punto, limpiar o salir. */
+  signal?: AbortSignal;
 }
 
 /**
@@ -66,9 +68,10 @@ export interface WatchPositionOptions {
  * el GPS la mejora en segundos. Errores tipados con GeolocationError.
  */
 export function watchBestPosition(
-  { desiredAccuracyM, maxWaitMs, onProgress }: WatchPositionOptions,
+  { desiredAccuracyM, maxWaitMs, onProgress, signal }: WatchPositionOptions,
   env: GeolocationEnvironment = browserEnvironment(),
 ): Promise<GeoFix> {
+  if (signal?.aborted) return Promise.reject(signal.reason);
   if (!env.isSecureContext) return Promise.reject(new GeolocationError('INSECURE_CONTEXT'));
   const { geolocation } = env;
   if (!geolocation) return Promise.reject(new GeolocationError('UNSUPPORTED'));
@@ -78,19 +81,24 @@ export function watchBestPosition(
     const watch: { id?: number } = {};
     let finished = false;
 
+    const cancel = (): void => finish();
     const finish = (error?: GeolocationError): void => {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
       if (watch.id !== undefined) geolocation.clearWatch(watch.id);
-      if (best) resolve(best);
+      if (signal?.aborted) reject(signal.reason);
+      else if (best) resolve(best);
       else reject(error ?? new GeolocationError('TIMEOUT'));
     };
 
     const timer = setTimeout(() => finish(), maxWaitMs);
+    signal?.addEventListener('abort', cancel);
 
     watch.id = geolocation.watchPosition(
       ({ coords }) => {
+        if (finished) return;
         const fix: GeoFix = {
           point: { lat: coords.latitude, lng: coords.longitude },
           accuracyM: Math.round(coords.accuracy),
