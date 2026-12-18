@@ -1,0 +1,31 @@
+@if (searching(); as code) {
+  <div class="status" role="status">
+    <span class="status__spinner" aria-hidden="true"></span>
+    Buscando <code>{{ code }}</code> en el sistema…
+  </div>
+} @else if (error(); as message) {
+  <div class="alert alert--warning" role="alert">
+    {{ message }}
+    <button type="button" class="link-button" (click)="error.set(null)">Volver a escanear</button>
+  </div>
+} @else {
+  <app-code-scanner (detected)="onScanned($event)" />
+}
+
+<form class="manual" novalidate (submit)="submitManual($event)">
+  <label class="field__label" for="manual-code">¿No se puede escanear? Escribe el código</label>
+  <div class="manual__row">
+    <input
+      id="manual-code"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Ej. 7790001234560"
+      [value]="manualCode()"
+      [attr.aria-invalid]="!!manualError()"
+      aria-describedby="manual-code-error"
+      (input)="onManualInput($event)"
+    />
+    <button type="submit" class="btn btn--primary" [disabled]="!!searching()">Buscar</button>
+  </div>
+  <span id="manual-code-error" class="field__error">{{ manualError() }}</span>
+</form>

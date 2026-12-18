@@ -12,7 +12,8 @@ FROM node:${NODE_VERSION}-alpine AS base
 ENV NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false
 WORKDIR /app
-RUN chown node:node /app
+# /app/data: carpeta de la base SQLite (se monta como volumen; el volumen hereda este propietario)
+RUN mkdir -p /app/data && chown -R node:node /app
 USER node
 
 # ---------- deps (todas las dependencias, para desarrollo y build) ----------
@@ -43,8 +44,10 @@ RUN --mount=type=cache,target=/home/node/.npm,uid=1000,gid=1000 \
 # ---------- production ----------
 FROM node:${NODE_VERSION}-alpine AS production
 ENV NODE_ENV=production \
-    PORT=3000
+    PORT=3000 \
+    DATABASE_PATH=/app/data/app.db
 WORKDIR /app
+RUN mkdir -p /app/data && chown node:node /app/data
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./

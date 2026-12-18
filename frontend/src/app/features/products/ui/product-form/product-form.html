@@ -1,0 +1,83 @@
+<form class="product-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="product-form__layout">
+    <div class="product-form__fields">
+      <div class="field">
+        <span class="field__label" id="product-code-label">Código</span>
+        <div class="code-box" aria-labelledby="product-code-label">
+          <code class="code-box__value" data-testid="product-code">{{ code().code }}</code>
+          <span class="chip">
+            {{ codeTypeLabels[code().codeType] }} · {{ codeSourceLabels[code().codeSource] }}
+          </span>
+          @if (!product()) {
+            <button type="button" class="link-button code-box__rescan" (click)="rescan.emit()">
+              Escanear otro
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="product-name">Nombre</label>
+        <input
+          id="product-name"
+          formControlName="name"
+          autocomplete="off"
+          placeholder="Ej. Strawberry"
+          [maxLength]="limits.nameMaxLength"
+          [attr.aria-invalid]="!!errorOf('name')"
+          aria-describedby="product-name-error"
+        />
+        <span id="product-name-error" class="field__error">{{ errorOf('name') }}</span>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="product-quantity">Cantidad</label>
+        <div class="stepper quantity">
+          <button type="button" aria-label="Restar uno" (click)="changeQuantity(-1)">−</button>
+          <input
+            id="product-quantity"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            [max]="limits.maxQuantity"
+            step="1"
+            formControlName="quantity"
+            [attr.aria-invalid]="!!errorOf('quantity')"
+            aria-describedby="product-quantity-error"
+          />
+          <button type="button" aria-label="Sumar uno" (click)="changeQuantity(1)">+</button>
+        </div>
+        <span id="product-quantity-error" class="field__error">{{ errorOf('quantity') }}</span>
+      </div>
+    </div>
+
+    <aside class="preview" aria-label="Vista previa del producto">
+      <div class="preview__symbol">
+        <app-code-symbol [code]="code().code" [codeType]="code().codeType" />
+      </div>
+      <dl class="preview__data">
+        <dt>Nombre</dt>
+        <dd>{{ preview().name.trim() || '—' }}</dd>
+        <dt>Cantidad</dt>
+        <dd>{{ preview().quantity ?? '—' }}</dd>
+        <dt>Código</dt>
+        <dd class="preview__code">{{ code().code }}</dd>
+      </dl>
+    </aside>
+  </div>
+
+  @if (formError(); as message) {
+    <p class="alert alert--warning" role="alert">{{ message }}</p>
+  }
+
+  <div class="product-form__actions">
+    <button type="button" (click)="cancelled.emit()">Cancelar</button>
+    <button type="submit" class="btn btn--success" [disabled]="saving()">
+      @if (saving()) {
+        Guardando…
+      } @else {
+        {{ product() ? 'Guardar cambios' : 'Guardar producto' }}
+      }
+    </button>
+  </div>
+</form>

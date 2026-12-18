@@ -26,6 +26,9 @@ const envSchema = z.object({
     .default(15 * 60 * 1000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(300),
 
+  // Base de datos SQLite (archivo). En Docker vive en un volumen: /app/data/app.db
+  DATABASE_PATH: z.string().min(1).default('data/app.db'),
+
   // Geocodificacion inversa (coordenadas -> direccion). Proveedor por defecto: Nominatim (OpenStreetMap).
   GEOCODING_BASE_URL: z.url().default('https://nominatim.openstreetmap.org'),
   // Nominatim exige identificar la aplicacion con un User-Agent propio.

@@ -3,12 +3,15 @@ import type { Server } from 'node:http';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
+import { openDatabase } from './db/database.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 const env = loadEnv();
 const logger = createLogger(env);
-const app = createApp({ env, logger });
+const db = openDatabase(env.DATABASE_PATH);
+logger.info({ path: env.DATABASE_PATH }, 'Base de datos lista');
+const app = createApp({ env, logger, db });
 
 const server: Server = app.listen(env.PORT, env.HOST, (error) => {
   if (error) {
@@ -36,7 +39,8 @@ function shutdown(signal: NodeJS.Signals): void {
       logger.error({ err: error }, 'Error al cerrar el servidor');
       process.exit(1);
     }
-    logger.info('Servidor cerrado');
+    db.close();
+    logger.info('Servidor y base de datos cerrados');
     process.exit(0);
   });
   server.closeIdleConnections();

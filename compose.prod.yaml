@@ -23,6 +23,10 @@ services:
       # Geocodificacion inversa (Nominatim/OpenStreetMap). Ver docs/ubicacion-entrega.md
       GEOCODING_USER_AGENT: ${GEOCODING_USER_AGENT:-QR_PROYECT/0.1 (demo)}
       GEOCODING_EMAIL: ${GEOCODING_EMAIL:-}
+      DATABASE_PATH: /app/data/app.db
+    volumes:
+      # Unica ruta escribible del contenedor (read_only): la base SQLite.
+      - backend-data:/app/data
     expose:
       - '3000'
     read_only: true
@@ -50,3 +54,6 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+
+volumes:
+  backend-data:
