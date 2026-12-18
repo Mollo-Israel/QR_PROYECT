@@ -28,6 +28,10 @@ h1 {
     border-radius: 0.5rem;
   }
 
+  code {
+    white-space: nowrap;
+  }
+
   @media (width < 600px) {
     flex-direction: column;
   }

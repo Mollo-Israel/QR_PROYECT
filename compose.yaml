@@ -33,6 +33,7 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+        restart: true
     environment:
       API_UPSTREAM: http://backend:3000
       LAN_IP: ${LAN_IP:-}

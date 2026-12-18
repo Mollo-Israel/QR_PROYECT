@@ -33,7 +33,9 @@ CMD ["npx", "ng", "serve", "--host", "0.0.0.0", "--port", "4200"]
 # ---------- build ----------
 FROM deps AS build
 COPY --chown=node:node . .
-RUN npx ng build --configuration production
+RUN npx ng build --configuration production \
+    && test -s dist/frontend/browser/index.html \
+    && test -s dist/frontend/browser/zxing/zxing_reader.wasm
 
 # ---------- servidor web comun ----------
 FROM nginxinc/nginx-unprivileged:${NGINX_VERSION}-alpine AS web
