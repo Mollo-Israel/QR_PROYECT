@@ -40,12 +40,14 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModalDialog {
+  private static nextId = 0;
+
   readonly open = input.required<boolean>();
   readonly heading = input.required<string>();
   readonly size = input<'md' | 'lg'>('md');
   readonly closed = output();
 
-  protected readonly titleId = `modal-title-${crypto.randomUUID()}`;
+  protected readonly titleId = `modal-title-${++ModalDialog.nextId}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {

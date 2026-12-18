@@ -2,6 +2,11 @@ node_modules
 dist
 coverage
 .angular
+.env
+.env.*
+*.key
+*.crt
+*.pem
 *.log
 Dockerfile
 .dockerignore

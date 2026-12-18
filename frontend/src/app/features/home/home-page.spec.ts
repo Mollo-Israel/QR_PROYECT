@@ -53,7 +53,7 @@ describe('HomePage', () => {
     await fixture.whenStable();
 
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
-      'Sin conexion: Error interno del servidor',
+      'Sin conexión. Error interno del servidor',
     );
   });
 });

@@ -1,85 +1,50 @@
-# Entorno de DESARROLLO con recarga en caliente.
-#   docker compose up --build --watch
-# Frontend: http://localhost:${FRONTEND_PORT:-4200}  |  API: http://localhost:${BACKEND_PORT:-3000}/api/v1
-# Los puertos del host se cambian en el archivo .env de la raiz (ver .env.example).
-
+# Prueba local en PC y celular: docker compose up -d --build --wait
+# Para editar con recarga en caliente, usar compose.dev.yaml.
 name: qr-project
 
 services:
   backend:
     build:
       context: ./backend
-      target: development
+      target: production
     init: true
     environment:
-      NODE_ENV: development
+      NODE_ENV: production
       PORT: 3000
-      LOG_LEVEL: ${DEV_LOG_LEVEL:-debug}
-      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-4200}
-      # Delante de la API esta el proxy del dev-server de Angular.
+      DATABASE_PATH: /app/data/app.db
       TRUST_PROXY: 1
-      # Geocodificacion inversa (Nominatim/OpenStreetMap). Ver docs/ubicacion-entrega.md
+      LOG_LEVEL: ${LOCAL_LOG_LEVEL:-info}
+      CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-4200}
       GEOCODING_USER_AGENT: ${GEOCODING_USER_AGENT:-QR_PROYECT/0.1 (demo)}
       GEOCODING_EMAIL: ${GEOCODING_EMAIL:-}
-      # SQLite en un volumen: los productos sobreviven a reinicios y reconstrucciones.
-      DATABASE_PATH: /app/data/app.db
+    # Sin puerto publicado. Tanto PC como celular llegan por el mismo nginx.
     volumes:
       - backend-data:/app/data
-    ports:
-      - '${BACKEND_PORT:-3000}:3000'
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-      interval: 10s
-      timeout: 5s
-      start_period: 20s
-      retries: 5
-    develop:
-      watch:
-        - action: sync
-          path: ./backend/src
-          target: /app/src
-        - action: rebuild
-          path: ./backend/package.json
-        - action: rebuild
-          path: ./backend/package-lock.json
-        - action: sync+restart
-          path: ./backend/tsconfig.json
-          target: /app/tsconfig.json
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 
   frontend:
     build:
       context: ./frontend
-      target: development
-    init: true
-    environment:
-      API_PROXY_TARGET: http://backend:3000
-    ports:
-      - '${FRONTEND_PORT:-4200}:4200'
+      target: local
     depends_on:
       backend:
         condition: service_healthy
-    develop:
-      watch:
-        - action: sync
-          path: ./frontend/src
-          target: /app/src
-        - action: sync
-          path: ./frontend/public
-          target: /app/public
-        - action: rebuild
-          path: ./frontend/package.json
-        - action: rebuild
-          path: ./frontend/package-lock.json
-        - action: sync+restart
-          path: ./frontend/angular.json
-          target: /app/angular.json
-        - action: sync+restart
-          path: ./frontend/proxy.conf.mjs
-          target: /app/proxy.conf.mjs
+    environment:
+      API_UPSTREAM: http://backend:3000
+      LAN_IP: ${LAN_IP:-}
+      LAN_HOST: ${COMPUTERNAME:-}
+    ports:
+      - '127.0.0.1:${FRONTEND_PORT:-4200}:8080'
+      - '${MOBILE_BIND:-0.0.0.0}:${MOBILE_PORT:-4300}:8443'
+    volumes:
+      - local-tls:/var/lib/qr-tls
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
 
 volumes:
   backend-data:
+  local-tls:

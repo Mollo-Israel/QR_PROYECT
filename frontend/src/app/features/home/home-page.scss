@@ -2,6 +2,35 @@
   display: grid;
   gap: 1.5rem;
   max-width: 40rem;
+  margin-inline: auto;
+}
+
+h1 {
+  margin: 0;
+}
+
+.sample {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+
+  h2,
+  p {
+    margin: 0 0 0.75rem;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+  }
+
+  @media (width < 600px) {
+    flex-direction: column;
+  }
 }
 
 .subtitle {

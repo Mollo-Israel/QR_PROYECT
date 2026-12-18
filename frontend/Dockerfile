@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 
 # Etapas:
-#   development -> ng serve con recarga en caliente; usada por compose.yaml
+#   development -> ng serve con recarga en caliente; usada por compose.dev.yaml
 #   build       -> compila la app Angular para produccion
-#   production  -> nginx sin root sirviendo los estaticos y haciendo de proxy inverso hacia la API
+#   local       -> nginx con HTTP para localhost y HTTPS para la red de pruebas
+#   production  -> nginx sin root para un despliegue con TLS externo
 
 ARG NODE_VERSION=24.15.0
 ARG NGINX_VERSION=1.30
@@ -34,8 +35,8 @@ FROM deps AS build
 COPY --chown=node:node . .
 RUN npx ng build --configuration production
 
-# ---------- production ----------
-FROM nginxinc/nginx-unprivileged:${NGINX_VERSION}-alpine AS production
+# ---------- servidor web comun ----------
+FROM nginxinc/nginx-unprivileged:${NGINX_VERSION}-alpine AS web
 # Destino de /api; el entrypoint de nginx sustituye ${API_UPSTREAM} en la plantilla al arrancar.
 ENV API_UPSTREAM=http://backend:3000
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
@@ -43,3 +44,18 @@ COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
   CMD ["wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+
+# Las claves se crean al arrancar, nunca al construir la imagen.
+FROM web AS local
+USER root
+RUN apk add --no-cache openssl curl \
+    && mkdir -p /var/lib/qr-tls && chown nginx:nginx /var/lib/qr-tls
+COPY --chmod=755 nginx/local-tls.sh /docker-entrypoint.d/15-local-tls.sh
+COPY nginx/local-tls.conf /etc/nginx/qr-local-tls.conf
+USER nginx
+EXPOSE 8443
+HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=5 \
+  CMD curl -fsS http://127.0.0.1:8080/healthz >/dev/null \
+   && curl -fsS --cacert /var/lib/qr-tls/qr-local.crt https://127.0.0.1:8443/api/v1/health >/dev/null
+
+FROM web AS production

@@ -1,6 +1,6 @@
 <section class="home">
   <h1>QR Project</h1>
-  <p class="subtitle">Base del proyecto: Angular + Node.js/Express en Docker.</p>
+  <p class="subtitle">Elige una herramienta para empezar.</p>
 
   <nav class="features" aria-label="Funcionalidades">
     <a routerLink="/app/map" class="feature">
@@ -13,13 +13,26 @@
     </a>
   </nav>
 
+  <section class="sample" aria-labelledby="sample-title">
+    <img src="qr-prueba.png" width="192" height="192" alt="Código QR de prueba QR-DEMO-001" />
+    <div>
+      <h2 id="sample-title">QR de prueba</h2>
+      <p>
+        Abre <a routerLink="/app/productos">Productos</a> en el celular, pulsa
+        <strong>Agregar producto</strong> y apunta a este código.
+      </p>
+      <p>También puedes subir la imagen o escribir <code>QR-DEMO-001</code>.</p>
+      <a href="qr-prueba.png" download>Descargar QR de prueba</a>
+    </div>
+  </section>
+
   <article class="status-card" aria-live="polite">
     <h2>Estado del backend</h2>
 
     @if (health.isLoading()) {
-      <p class="status status--loading">Comprobando conexion...</p>
+      <p class="status status--loading">Comprobando conexión…</p>
     } @else if (errorMessage(); as message) {
-      <p class="status status--error">Sin conexion: {{ message }}</p>
+      <p class="status status--error">Sin conexión. {{ message }}</p>
     } @else if (health.value(); as status) {
       <p class="status status--ok">API operativa</p>
       <dl>

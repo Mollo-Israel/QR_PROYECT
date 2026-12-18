@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Etapas:
-#   development -> recarga en caliente (tsx watch); usada por compose.yaml
+#   development -> recarga en caliente (tsx watch); usada por compose.dev.yaml
 #   build       -> compila TypeScript a dist/
 #   production  -> imagen final minima: solo dist + dependencias de produccion, usuario sin root
 

@@ -2,6 +2,8 @@
 server {
     listen 8080;
     listen [::]:8080;
+    # Solo existe en la etapa local.
+    include /etc/nginx/qr-local-*.conf;
     server_name _;
 
     root /usr/share/nginx/html;
@@ -27,7 +29,7 @@ server {
     }
 
     # API: proxy inverso al backend (mismo origen para el navegador, sin CORS).
-    location /api/ {
+    location ^~ /api/ {
         proxy_pass ${API_UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -36,6 +38,13 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Request-Id $request_id;
         proxy_read_timeout 60s;
+    }
+
+    # El lector no lleva hash. Si falta debe devolver 404 y nunca el HTML de Angular.
+    location = /zxing/zxing_reader.wasm {
+        types { application/wasm wasm; }
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
     }
 
     # Archivos con hash en el nombre: cache agresiva e inmutable.
