@@ -1,6 +1,6 @@
 # Mi ubicación
 
-Abre [el mapa local](http://localhost:4200/app/map) después de iniciar el proyecto con `docker compose up --build`.
+Abre [el mapa local](http://localhost:4200/app/map) después de iniciar el proyecto con `docker compose up -d --build --wait`.
 
 1. Toca el mapa o pulsa **Seleccionar mi ubicación** y acepta el permiso del navegador.
 2. El marcador y la caja **Enlace de Google Maps** se actualizan con el punto elegido. Puedes arrastrar el marcador o tocar otro punto para ajustar la ubicación.
@@ -16,14 +16,8 @@ Abre [el mapa local](http://localhost:4200/app/map) después de iniciar el proye
 
 ## Prueba desde un celular
 
-Con Node.js 24 instalado, ejecuta en `frontend/` lo siguiente en la misma red Wi-Fi que el teléfono.
-
-```bash
-npm ci
-npm run start:mobile -- --port 4300
-```
-
-Abre `https://<IP-de-tu-PC>:4300/app/map` en el teléfono. El servidor de desarrollo usa un certificado local.
+Con la PC y el teléfono en la misma red, abre `https://<IP-de-tu-PC>:4300/app/map`.
+El mismo contenedor de la web ya sirve HTTPS. Consulta la [guía de conexión y certificados](../README.md#probar-en-el-celular).
 
 ## Implementación
 

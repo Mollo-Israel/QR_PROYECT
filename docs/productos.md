@@ -44,8 +44,8 @@ El backend valida cada formato; por ejemplo, rechaza un EAN-13 con el dígito ve
 - Exige **leer el mismo código 3 veces seguidas** (menos de medio segundo) antes de darlo por bueno,
   para descartar lecturas falsas. Con una foto subida, la foto debe tener un solo código.
 
-- Usa **ZXing** (el motor de lectura de códigos más usado, compilado a WebAssembly) con la API
-  estándar `BarcodeDetector`. Funciona igual en Chrome, Safari y Firefox, en el celular y en la PC.
+- Usa **ZXing** compilado a WebAssembly a través de `barcode-detector`. Así también se pueden
+  leer códigos en navegadores que carecen de la API nativa `BarcodeDetector`.
 - **No envía imágenes a ningún servidor**: todo se procesa en el navegador. El motor (~950 kB) se
   sirve desde la propia aplicación (`/zxing/zxing_reader.wasm`) y solo se descarga al abrir el escáner.
 - La cámara se apaga al leer el código o al cerrar el escáner.
@@ -82,14 +82,15 @@ backend/src/
 
 **Base de datos:** SQLite con el módulo nativo de Node (`node:sqlite`), sin servidor aparte y sin
 dependencias. Es un archivo (`DATABASE_PATH`); en Docker vive en el volumen `backend-data`. Las
-tablas se crean solas al arrancar (migraciones en `backend/src/db/migrations.ts`). Si más adelante
-hace falta PostgreSQL, solo cambia el repositorio.
+tablas se crean solas al arrancar (migraciones en `backend/src/db/migrations.ts`). Pasar a
+PostgreSQL requeriría adaptar el repositorio, las conexiones y la migración de datos.
 
 ## API
 
 | Método   | Ruta                                           | Descripción                                              |
 | -------- | ---------------------------------------------- | -------------------------------------------------------- |
 | `GET`    | `/api/v1/products?search=texto`                | Lista (busca por nombre o código), más recientes primero |
+| `GET`    | `/api/v1/products/lookup?code=QR-DEMO-001`      | Comprueba si existe exactamente ese código               |
 | `GET`    | `/api/v1/products/:id`                         | Detalle                                                  |
 | `POST`   | `/api/v1/products`                             | Crea → `201`                                             |
 | `PUT`    | `/api/v1/products/:id`                         | Actualiza                                                |
@@ -113,6 +114,9 @@ hace falta PostgreSQL, solo cambia el repositorio.
 
 ## Probar el escáner desde un celular
 
-La cámara, igual que el GPS, exige HTTPS fuera de `localhost`. Se usa el mismo procedimiento que
-para el mapa (ver [ubicacion-entrega.md](ubicacion-entrega.md#probar-desde-un-celular)) y se abre
-`https://<IP-de-tu-PC>:<puerto>/app/productos`.
+Ejecuta `docker compose up -d --build --wait` en la raíz y consulta la
+[guía de conexión y certificados](../README.md#probar-en-el-celular).
+Abre `https://<IP-de-tu-PC>:4300/app/productos` en el celular y pulsa **Agregar producto**.
+Apunta al [QR de prueba](../frontend/public/qr-prueba.png) que aparece en el inicio de la PC.
+También puedes descargar esa imagen y probar **Subir foto del código** sin usar la cámara.
+Guarda un producto de prueba y vuelve a escanearlo para comprobar que abre la ficha existente.
