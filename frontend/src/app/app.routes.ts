@@ -5,6 +5,14 @@ import { Shell } from './layout/shell/shell';
 /** Cada feature se carga de forma diferida (lazy) para mantener pequeno el bundle inicial. */
 export const routes: Routes = [
   {
+    path: 'app/map',
+    title: 'Mi ubicación | QR Project',
+    loadComponent: () =>
+      import('./features/delivery-location/ui/location-picker/location-picker').then(
+        (m) => m.LocationPicker,
+      ),
+  },
+  {
     path: '',
     component: Shell,
     children: [
@@ -13,6 +21,12 @@ export const routes: Routes = [
         pathMatch: 'full',
         title: 'Inicio | QR Project',
         loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
+      },
+      {
+        path: 'app/productos',
+        title: 'Productos | QR Project',
+        loadComponent: () =>
+          import('./features/products/products-page').then((m) => m.ProductsPage),
       },
       {
         path: '**',

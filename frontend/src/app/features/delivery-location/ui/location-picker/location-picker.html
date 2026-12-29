@@ -1,0 +1,86 @@
+<main class="picker">
+  <header>
+    <h1>Mi ubicación</h1>
+    <p>Toca un punto en el mapa o usa el GPS para obtener el enlace.</p>
+  </header>
+
+  <app-location-map
+    [point]="store.selection()?.point ?? null"
+    [accuracyM]="store.selection()?.accuracyM ?? null"
+    (pointPicked)="store.setManualPoint($event)"
+  />
+
+  <section class="controls" aria-label="Controles de ubicación">
+    <button class="locate" type="button" (click)="store.locate()" [disabled]="store.locating()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
+      </svg>
+      {{ store.locating() ? 'Buscando ubicación…' : 'Seleccionar mi ubicación' }}
+    </button>
+    <button
+      type="button"
+      class="clear"
+      (click)="store.clear()"
+      [disabled]="!store.selection() && !store.locating() && !store.error()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 6h18M9 6V3h6v3M5 6l1 14q0 1 1 1h10q1 0 1-1l1-14M10 10v7m4-7v7" />
+      </svg>
+      Limpiar
+    </button>
+    <button
+      type="button"
+      class="copy"
+      (click)="copyLink(linkField)"
+      [disabled]="!store.link() || store.locating() || copyStatus() === 'copying'"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1" />
+      </svg>
+      Copiar link
+    </button>
+
+    <label for="map-link">Enlace de Google Maps</label>
+    <div class="link">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M10 13a5 5 0 0 0 7 .1l4-4A5 5 0 0 0 14 2l-2 2M14 11a5 5 0 0 0-7-.1l-4 4a5 5 0 0 0 7 7l2-2"
+        />
+      </svg>
+      <input
+        #linkField
+        id="map-link"
+        type="url"
+        readonly
+        placeholder="Aquí aparecerá el enlace"
+        [value]="store.link()"
+        (focus)="linkField.select()"
+      />
+    </div>
+
+    <div class="feedback" role="status">
+      @if (store.locating()) {
+        Buscando tu ubicación…
+      } @else {
+        @if (copyStatus() === 'copied') {
+          <p class="success">Link copiado al portapapeles.</p>
+        } @else if (copyStatus() === 'manual') {
+          <p>Usa Ctrl+C, ⌘C o la opción Copiar de tu dispositivo.</p>
+        } @else if (store.selection(); as selected) {
+          <p class="coordinates">{{ formatCoordinates(selected.point) }}</p>
+        }
+        @if (store.error(); as message) {
+          <p class="warning">{{ message }}</p>
+        } @else if (store.approximate()) {
+          <p class="warning">
+            Ubicación aproximada (±{{ store.selection()?.accuracyM }} m). Arrastra el marcador para
+            ajustarla.
+          </p>
+        }
+      }
+    </div>
+  </section>
+</main>

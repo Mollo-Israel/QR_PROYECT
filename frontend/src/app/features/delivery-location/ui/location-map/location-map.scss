@@ -1,0 +1,54 @@
+.location-map {
+  display: block;
+  position: relative;
+  isolation: isolate; // los z-index de Leaflet no se salen del componente
+  border: 2px solid #51baff;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+
+.location-map__canvas.leaflet-container {
+  height: 100%;
+  background: #373b40;
+  cursor: crosshair;
+
+  .leaflet-tile-pane {
+    filter: grayscale(1) invert(1) contrast(0.83) brightness(1.45);
+  }
+
+  .leaflet-control-zoom a {
+    color: #fff;
+    background: #272a2e;
+    border-color: #555;
+
+    &:hover {
+      background: #41454b;
+    }
+  }
+
+  .leaflet-control-attribution {
+    color: #ddd;
+    background: rgb(22 24 27 / 85%);
+
+    a {
+      color: #91d7ff;
+    }
+  }
+}
+
+.location-map__pin {
+  background: none;
+  border: none;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 75%));
+
+  path {
+    fill: #fff9ed;
+  }
+}
+
+.location-map__accuracy {
+  fill: #51baff;
+  fill-opacity: 0.12;
+  stroke: #51baff;
+  stroke-width: 1;
+}

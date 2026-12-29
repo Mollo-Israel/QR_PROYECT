@@ -9,5 +9,5 @@
 ## Checklist
 
 - [ ] `npm run lint`, `npm run typecheck` y los tests pasan en `backend/` y/o `frontend/`
-- [ ] Probado con `docker compose up --build --watch`
+- [ ] Probado con `docker compose up -d --build --wait` en PC y por HTTPS
 - [ ] Si cambian variables de entorno, actualice los `.env.example` y el README

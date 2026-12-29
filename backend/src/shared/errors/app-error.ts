@@ -21,7 +21,7 @@ export class AppError extends Error {
     this.details = options.details;
   }
 
-  static badRequest(message = 'Solicitud invalida', details?: unknown): AppError {
+  static badRequest(message = 'Solicitud inválida', details?: unknown): AppError {
     return new AppError(400, message, { code: 'BAD_REQUEST', details });
   }
 

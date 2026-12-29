@@ -1,0 +1,107 @@
+.product-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.product-form__layout {
+  display: grid;
+  gap: 1.25rem;
+
+  @media (width >= 720px) {
+    grid-template-columns: 1fr 15rem;
+    align-items: start;
+  }
+}
+
+.product-form__fields {
+  display: grid;
+  gap: 1rem;
+}
+
+.code-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.code-box__value {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.code-box__rescan {
+  margin-left: auto;
+}
+
+.quantity {
+  justify-self: start;
+
+  input {
+    width: 6rem;
+    border: none;
+    border-radius: 0;
+    text-align: center;
+    background: transparent;
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button,
+    &::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+  }
+
+  button {
+    font-size: 1.25rem;
+  }
+}
+
+.preview {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+.preview__symbol {
+  display: grid;
+  place-items: center;
+  min-height: 9rem;
+}
+
+.preview__data {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.preview__code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.product-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
